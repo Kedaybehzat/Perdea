@@ -1,6 +1,6 @@
 # Durum — ne bitti, ne kaldı
 
-Son güncelleme: 2026-11-04 (sabah). **İş bitince bu dosyayı güncelle.**
+Son güncelleme: 2026-11-16. **İş bitince bu dosyayı güncelle.**
 
 ## ✅ Proje artık `~/dev/perdea2`'de
 Eski `~/Desktop/projects/perdea2` iCloud sync tuzağı yüzünden taşındı (`tuzaklar.md`). Yeni Supabase projesiyle (`yownpangnyenjsozrguw.supabase.co`) aktif, dev sorunsuz, tüm sayfalar (`/`, `/kesfet`, `/vizyon`, `/baslik`, `/sohbet`, `/oyun`, `/profil`, `/eslesme`) 200 dönüyor. Eski Desktop klasörü dokunulmadan duruyor — yeni konum çalışırken sil.
@@ -42,7 +42,15 @@ Eski `~/Desktop/projects/perdea2` iCloud sync tuzağı yüzünden taşındı (`t
 - **5. tur — MOBİL başladı:** `mobil/` (Expo SDK 58, Expo Router, React Native). İlk tur ekranları: karşılama, giriş, kayıt, Keşfet, Eşleş, Sohbet (yazı), Akış, Profil → `gorevler/mobil.md`. Web'e `app/api/mobil/tmdb/route.ts` eklendi (uygulama film verisini buradan alır). `mobil/` web'in tsconfig ve eslint'inden hariç tutuldu.
 - **6. tur (12 Kas):** mobil web ile özellikte eşitlendi (Topluluk, Başlıklar, Salon, Cosplay, Ben Kimim?, sohbette fotoğraf/ses, bildirimler + push, profil düzenleme, hesap silme, bildir/engelle). **DB:** `docs/migrations/2026-11-11d_mobil_push_avatar.sql` (dördüncü dosya). → `gorevler/mobil.md`.
 - **Yayın öncesi doldurulacak:** `lib/yasal.ts` (veri sorumlusu adı + adres). Metinler hukukçu kontrolünden geçmedi.
-- Kullanılmayan eski bileşenler (silinebilir): `components/KarsilamaKarti.tsx`, `Sayac.tsx`, `YakindaSayfasi.tsx`.
+- **7. tur (16 Kas) — yayına hazırlık:** → `gorevler/yayin-hazirligi.md`
+  - Şifremi unuttum / şifre yenileme (`/sifremi-unuttum`, `/sifre-yenile`, `/auth/callback`), profilde şifre değiştirme (web + mobil).
+  - Moderasyon: `/yonetim` (yalnızca `yoneticiler` tablosundakiler), bekleyen şikayet rozeti, içerik kaldır / reddet / hesap kapat.
+  - Hesap silinirken sohbet dosyaları ve profil fotoğrafları da silinir (web + mobil).
+  - Sohbette eski mesajlar: web "Daha eski mesajlar", mobil yukarı kaydırınca.
+  - "Confirm email" açıkken kayıt çalışıyor (profil tetikleyiciyle açılıyor).
+  - Afiş kartlarındaki siyah şerit düzeltildi (`tuzaklar.md`).
+  - **DB:** `docs/migrations/2026-11-16_moderasyon_dosya.sql` (beşinci dosya). Yayın adımları: kökteki `YAYIN.md`.
+- Eski kullanılmayan bileşenler (`KarsilamaKarti`, `Sayac`, `YakindaSayfasi`) silindi.
 
 ## Kalan işler (sıralı)
 ### Önce Supabase'i canlı tut (blocker — bunlar çözülmeden hiçbiri çalışmaz)
@@ -58,11 +66,11 @@ Eski `~/Desktop/projects/perdea2` iCloud sync tuzağı yüzünden taşındı (`t
 ### Küçük işler
 7. [ ] **TMDB API key** — `.env.local`'da zaten var (`a95b...`). Vizyon/Keşfet çalışıyor.
 8. [x] **Topluluk gerçek içerik** — BİTTİ (gonderiler + beğeni).
-9. [ ] **Avatar yükleme** — Supabase Storage.
-10. [ ] **Canlı öncesi:** "Confirm email"i aç, akışı uyarla → `core/tuzaklar.md`.
+9. [x] **Avatar yükleme** — mobilde Storage `avatarlar` kovası (11d).
+10. [x] **Canlı öncesi:** "Confirm email" akışı uyarlandı → Supabase'de açmak ve SMTP bağlamak kaldı: `YAYIN.md`.
 
 ## Sonra
-- Mobil versiyon (tüm web bitince).
+- `YAYIN.md` listesini uygula (SQL sırası, Supabase ayarları, Vercel env, `lib/yasal.ts`, EAS).
 
 ## Notlar
 - Repo canlıda `Kedaybehzat/Perdea.git` (perdea2 değil).

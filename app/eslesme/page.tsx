@@ -114,7 +114,7 @@ function AdayKarti({
                 const y = tmdbHaritasi.get(id);
                 const url = y ? posterUrl(y.posterYolu, "w342") : null;
                 return (
-                  <div key={id} className="afis aspect-[2/3]">
+                  <div key={id} className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
                     {url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={url} alt={y?.baslik ?? "Yapım"} className="w-full h-full object-cover" />

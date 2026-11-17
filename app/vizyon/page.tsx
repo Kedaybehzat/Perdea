@@ -49,7 +49,7 @@ export default async function VizyonSayfasi() {
           bosMesaj="Bu hafta için vizyon listesi gelmedi. Biraz sonra yeniden dene."
         />
 
-        <div className="mt-14 goster">
+        <div className="mt-14">
           <Bolum
             baslik="Yakında"
             aciklama="Takvimde sırada bekleyenler."
@@ -104,7 +104,7 @@ function FilmKart({ film, tarihli }: { film: TmdbYapim; tarihli: boolean }) {
   const url = posterUrl(film.posterYolu, "w342");
   return (
     <article className="group">
-      <div className="afis aspect-[2/3]">
+      <div className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt={film.baslik} className="w-full h-full object-cover" loading="lazy" />
@@ -112,10 +112,12 @@ function FilmKart({ film, tarihli }: { film: TmdbYapim; tarihli: boolean }) {
           <AfisYok baslik={film.baslik} />
         )}
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
-        <span className="absolute bottom-2 left-2.5 flex items-center gap-1 text-xs font-semibold text-white">
-          <Star className="w-3.5 h-3.5 fill-altin text-altin" />
-          {film.tmdbPuani ? film.tmdbPuani.toFixed(1) : "—"}
-        </span>
+        {film.tmdbPuani ? (
+          <span className="absolute bottom-2 left-2.5 flex items-center gap-1 text-xs font-semibold text-white">
+            <Star className="w-3.5 h-3.5 fill-altin text-altin" />
+            {film.tmdbPuani.toFixed(1)}
+          </span>
+        ) : null}
         {tarihli && (
           <span className="absolute top-2 left-2 bg-altin text-perde-950 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md">
             Yakında
@@ -143,7 +145,7 @@ function TmdbKurulumu() {
           Vizyon için TMDB kurulumu gerekiyor
         </h1>
         <p className="text-stone-600 text-sm leading-relaxed mb-5">
-          Vizyon takvimi TMDB'den çekiliyor.{" "}
+          Vizyon takvimi TMDB’den çekiliyor.{" "}
           <Link href="/kesfet" className="text-emerald-700 underline">
             Keşfet sayfasındaki
           </Link>{" "}

@@ -38,7 +38,12 @@ export default function GirisFormu({ hata }: { hata?: string }) {
 
         {/* Parola */}
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-semibold text-stone-800">Parola</label>
+          <div className="flex items-baseline justify-between">
+            <label className="text-sm font-semibold text-stone-800">Parola</label>
+            <Link href="/sifremi-unuttum" className="text-sm text-emerald-700 hover:underline">
+              Şifremi unuttum
+            </Link>
+          </div>
           <div className="relative">
             <input
               type={sifreGorunur ? 'text' : 'password'}

@@ -291,7 +291,7 @@ type YapimOzet = { baslik: string; posterYolu: string | null; yil: number | null
 function PosterKart({ movieId, yapim }: { movieId: number; yapim?: YapimOzet }) {
   const url = yapim ? posterUrl(yapim.posterYolu, "w342") : null;
   return (
-    <div className="afis aspect-[2/3]">
+    <div className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt={yapim?.baslik ?? `#${movieId}`} className="w-full h-full object-cover" />
@@ -318,7 +318,7 @@ function PuanKart({
 }) {
   const url = yapim ? posterUrl(yapim.posterYolu, "w185") : null;
   return (
-    <div className="afis aspect-[2/3]">
+    <div className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt={yapim?.baslik ?? `#${movieId}`} className="w-full h-full object-cover" />

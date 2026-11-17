@@ -12,12 +12,32 @@ import Bilet from "@/components/ui/Bilet";
 import KurguAfis from "@/components/ui/KurguAfis";
 import BulusmaKarti from "./cosplay/BulusmaKarti";
 
-export default async function Home() {
+const DUYURULAR: Record<string, string> = {
+  "sifre=yenilendi": "Şifren yenilendi. Hoş geldin.",
+  "hesap=silindi": "Hesabın ve verilerin silindi. Seni özleyeceğiz.",
+};
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ sifre?: string; hesap?: string }>;
+}) {
+  const p = await searchParams;
+  const duyuru =
+    (p.sifre && DUYURULAR[`sifre=${p.sifre}`]) || (p.hesap && DUYURULAR[`hesap=${p.hesap}`]) || null;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (user) return <GirisliAnaSayfa userId={user.id} />;
-  return <Karsilama />;
+  return (
+    <>
+      {duyuru && (
+        <div role="status" className="bg-emerald-600 text-white text-center text-sm font-semibold px-4 py-2.5 animate-belir">
+          {duyuru}
+        </div>
+      )}
+      {user ? <GirisliAnaSayfa userId={user.id} /> : <Karsilama />}
+    </>
+  );
 }
 
 /* ==========================================================================

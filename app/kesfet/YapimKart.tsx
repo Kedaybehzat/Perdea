@@ -67,7 +67,7 @@ export default function YapimKart({
 
   return (
     <article className="group relative">
-      <div className="afis aspect-[2/3]">
+      <div className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
         {posterUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

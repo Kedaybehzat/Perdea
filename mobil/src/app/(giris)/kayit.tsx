@@ -1,9 +1,9 @@
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import FormEkrani from "@/components/FormEkrani";
-import { Alan, Dugme, HataKutusu } from "@/components/temel";
+import { Alan, Dugme, HataKutusu, Metin } from "@/components/temel";
 import { girisHatasi } from "@/lib/hata";
 import { supabase } from "@/lib/supabase";
 import { renk, yazi } from "@/tema";
@@ -29,6 +29,7 @@ export default function Kayit() {
   const [onay, setOnay] = useState(false);
   const [hata, setHata] = useState<string>();
   const [bekliyor, setBekliyor] = useState(false);
+  const [gonderildi, setGonderildi] = useState(false);
 
   async function kayitOl() {
     setHata(undefined);
@@ -38,18 +39,42 @@ export default function Kayit() {
     if (!onay) return setHata("Devam etmek için 18 yaş beyanını ve koşulları onaylamalısın.");
 
     setBekliyor(true);
-    const { data, error } = await supabase.auth.signUp({ email: eposta.trim(), password: sifre });
+    // Kullanıcı adı boşta mı? (Profil, auth kaydıyla birlikte veritabanında açılıyor.)
+    const { data: alinmis } = await supabase.from("users").select("id").eq("username", ad).maybeSingle();
+    if (alinmis) {
+      setBekliyor(false);
+      return setHata("Bu kullanıcı adı alınmış. Başka bir ad dene.");
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: eposta.trim(),
+      password: sifre,
+      options: {
+        data: { username: ad, kvkk_onay: "evet" },
+        emailRedirectTo: SITE ? `${SITE}/auth/callback?next=/` : undefined,
+      },
+    });
     if (error || !data.user) {
       setBekliyor(false);
       return setHata(girisHatasi(error?.message ?? ""));
     }
 
-    // Profil satırı (web'deki kayıt akışıyla aynı iki adım).
-    let { error: profilHatasi } = await supabase
-      .from("users")
-      .insert({ id: data.user.id, username: ad, kvkk_onay_at: new Date().toISOString() });
-    if (profilHatasi && (profilHatasi.code === "PGRST204" || profilHatasi.code === "42703")) {
-      ({ error: profilHatasi } = await supabase.from("users").insert({ id: data.user.id, username: ad }));
+    // "Confirm email" açıksa oturum yok: önce e-postadaki bağlantı onaylanmalı.
+    if (!data.session) {
+      setBekliyor(false);
+      return setGonderildi(true);
+    }
+
+    // Profil satırı: tetikleyici henüz kurulmadıysa uygulama ekler.
+    const { data: profil } = await supabase.from("users").select("id").eq("id", data.user.id).maybeSingle();
+    let profilHatasi: { code?: string } | null = null;
+    if (!profil) {
+      ({ error: profilHatasi } = await supabase
+        .from("users")
+        .insert({ id: data.user.id, username: ad, kvkk_onay_at: new Date().toISOString() }));
+      if (profilHatasi && (profilHatasi.code === "PGRST204" || profilHatasi.code === "42703")) {
+        ({ error: profilHatasi } = await supabase.from("users").insert({ id: data.user.id, username: ad }));
+      }
     }
     setBekliyor(false);
     if (profilHatasi) {
@@ -60,6 +85,17 @@ export default function Kayit() {
           : "Profil oluşturulamadı. Biraz sonra yeniden dene."
       );
     }
+  }
+
+  if (gonderildi) {
+    return (
+      <FormEkrani baslik="E-postanı" vurgu="kontrol et" aciklama="Hesabını açmak için sana bir doğrulama bağlantısı gönderdik.">
+        <Metin renk={renk.yaziOrta}>
+          Bağlantıya tıkladıktan sonra buradan giriş yapabilirsin. Gelmediyse spam klasörüne de bak.
+        </Metin>
+        <Dugme onPress={() => router.replace("/giris")}>Giriş yap</Dugme>
+      </FormEkrani>
+    );
   }
 
   return (

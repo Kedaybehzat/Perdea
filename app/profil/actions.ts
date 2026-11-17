@@ -1,6 +1,8 @@
 'use server'
 
+import { sifreDogrula, sifreEslesmeDogrula } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
+import { dosyalarimiSil } from "@/lib/hesap-dosyalari";
 import { redirect } from "next/navigation";
 
 export async function profilGuncelle(formData: FormData) {
@@ -46,10 +48,30 @@ export async function hesabiSil(_onceki: { hata?: string }, formData: FormData):
     return { hata: "Onaylamak için kutuya SİL yaz." };
   }
 
+  await dosyalarimiSil(supabase, user.id);
   const { error } = await supabase.rpc("hesabimi_sil");
   if (error) {
     return { hata: "Hesap silinemedi. Biraz sonra yeniden dene ya da bize yaz." };
   }
   await supabase.auth.signOut();
   redirect("/?hesap=silindi");
+}
+
+// Girişliyken şifre değiştirme.
+export async function sifreDegistir(_onceki: { hata?: string; tamam?: string }, formData: FormData): Promise<{ hata?: string; tamam?: string }> {
+  const sifre = String(formData.get("password") ?? "");
+  const tekrar = String(formData.get("passwordConfirm") ?? "");
+  const hata = sifreDogrula(sifre) ?? sifreEslesmeDogrula(sifre, tekrar);
+  if (hata) return { hata };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: sifre });
+  if (error) {
+    return {
+      hata: /different from the old|same as/i.test(error.message)
+        ? "Yeni şifre eskisiyle aynı olamaz."
+        : "Şifre değiştirilemedi. Biraz sonra yeniden dene.",
+    };
+  }
+  return { tamam: "Şifren değişti." };
 }

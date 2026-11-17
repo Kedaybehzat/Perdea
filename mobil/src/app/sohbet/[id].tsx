@@ -61,9 +61,13 @@ export default function SohbetEkrani() {
   const sayac = useRef(0);
   const kaydedici = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
 
+  // Kaç mesaj gösterildiği: yukarı kaydırıp en eskiye gelince 100 tane daha.
+  const limit = useRef(100);
+  const [eskiYukleniyor, setEskiYukleniyor] = useState(false);
+
   const yukle = useCallback(async () => {
     if (!id) return;
-    const [liste, yeni] = await Promise.all([supabase.rpc("sohbetlerim"), mesajlariGetir(id)]);
+    const [liste, yeni] = await Promise.all([supabase.rpc("sohbetlerim"), mesajlariGetir(id, limit.current)]);
     const bu = ((liste.data ?? []) as SohbetOzeti[]).find((x) => x.id === id) ?? null;
     setSohbet(bu);
     setMesajlar(yeni);
@@ -256,6 +260,15 @@ export default function SohbetEkrani() {
             keyExtractor={(x) => (x.tur === "mesaj" ? `m${x.m.id}` : `b${x.b.anahtar}`)}
             contentContainerStyle={{ padding: bosluk.l, gap: 6, flexGrow: 1 }}
             keyboardShouldPersistTaps="handled"
+            onEndReachedThreshold={0.3}
+            onEndReached={async () => {
+              if (eskiYukleniyor || !mesajlar || mesajlar.length < limit.current || limit.current >= 2000) return;
+              setEskiYukleniyor(true);
+              limit.current += 100;
+              await yukle();
+              setEskiYukleniyor(false);
+            }}
+            ListFooterComponent={eskiYukleniyor ? <ActivityIndicator color={renk.zumrut} style={{ marginVertical: bosluk.m }} /> : undefined}
             ListEmptyComponent={
               <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 8, transform: [{ scaleY: -1 }] }}>
                 <Avatar ad={ad} url={sohbet.diger.avatar_url} boyut={72} />

@@ -24,10 +24,17 @@ rm -rf ~/Desktop/projects/perdea2
 ## ⚠️ next/font/google Türkiye'den bazen takılır
 `layout.tsx`'te `next/font/google` ile Geist çekilince, Türkiye'deki bazı ağlarda fonts.googleapis.com'a request yapılamıyor → ilk sayfa render'ı sonsuza kadar bekler. Çözüm (uygulandı): Geist kaldırıldı, sistem font stack'ine geçildi (globals.css). Geist'i geri istersen `next/font/local` + Geist'in ttf/woff dosyalarını `public/fonts/`'a koyma yoluna gidilebilir.
 
-## ⚠️ EN KRİTİK: "Confirm email" şu an KAPALI
-Supabase → Auth → Sign In/Providers → Email → "Confirm email" test için kapalı.
-**Açılırsa 2 adımlı kayıt BOZULUR:** `signUp` sonrası kullanıcı onaylayana kadar session kurulmaz → `auth.uid()` null → `users` insert'i RLS'e takılır ("new row violates row-level security policy").
-Canlıdan önce çözüm (birini seç): (a) email onayı sonrası profil oluştur, (b) DB trigger: `auth.users` insert → `public.users` otomatik satır, (c) server-side `service_role` ile insert (RLS bypass, dikkatli).
+## "Confirm email" — çözüldü (16 Kas 2026)
+Kayıt artık onay açıkken de çalışıyor: profil satırını `auth.users` üzerindeki `yeni_kullanici` tetikleyicisi açar
+(`docs/migrations/2026-11-16_moderasyon_dosya.sql`, bölüm 5). Uygulama kullanıcı adını ve KVKK onayını
+`signUp({ options: { data: { username, kvkk_onay: 'evet' } } })` ile gönderir; oturum yoksa "E-postanı kontrol et" ekranı çıkar.
+Tetikleyici kurulmamışsa (eski DB) ve oturum varsa uygulama profili eskisi gibi kendisi ekler.
+Yayında "Confirm email" AÇIK olmalı ve kendi SMTP'n bağlanmalı → `YAYIN.md`.
+
+## Afiş kartlarında konum sınıfları
+`afis` utility'si `position: relative` veriyor ama içindeki mutlak katmanlar (alt gölge, puan) buna güvenmemeli:
+bir makinede utility yüklenmediğinde gölge şeridi sayfanın altına yapıştı (16 Kas, /vizyon). Afiş sarmalayıcılarında
+`relative isolate overflow-hidden rounded-2xl` sınıfları ayrıca yazılı; yeni afiş kartında da yaz.
 
 ## service_role key
 ASLA client'a / `NEXT_PUBLIC_` env'e / git'e koyma. RLS'i bypass eder. Sadece anon/publishable key kullanılıyor (RLS'e tabi, güvenli).

@@ -135,7 +135,7 @@ export default async function KamuProfilSayfasi({ params }: Props) {
               {uyelikTarihi && (
                 <span className="inline-flex items-center gap-1.5 text-xs text-stone-600 bg-white border border-stone-200 px-3 py-1.5 rounded-full">
                   <Calendar className="w-3.5 h-3.5" />
-                  {uyelikTarihi}'den beri üye
+                  {uyelikTarihi}’den beri üye
                 </span>
               )}
               {ortakFilmIdleri.length > 0 && (
@@ -235,7 +235,7 @@ export default async function KamuProfilSayfasi({ params }: Props) {
               </h3>
               <p className="text-sm text-emerald-800 leading-relaxed">
                 Bu kullanıcıyla <strong>{ortakFilmIdleri.length}</strong> favori filmi
-                paylaşıyorsunuz. Sohbet başlat ya da Keşfet'te benzer önerilere bak.
+                paylaşıyorsunuz. Sohbet başlat ya da Keşfet’te benzer önerilere bak.
               </p>
             </section>
           )}
@@ -262,7 +262,7 @@ type YapimOzet = { baslik: string; posterYolu: string | null; yil: number | null
 function PosterKart({ movieId, yapim }: { movieId: number; yapim?: YapimOzet }) {
   const url = yapim ? posterUrl(yapim.posterYolu, "w342") : null;
   return (
-    <div className="afis aspect-[2/3]">
+    <div className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt={yapim?.baslik ?? `#${movieId}`} className="w-full h-full object-cover" />
@@ -281,7 +281,7 @@ function PosterKart({ movieId, yapim }: { movieId: number; yapim?: YapimOzet }) 
 function PuanKart({ movieId, score, yapim }: { movieId: number; score: number; yapim?: YapimOzet }) {
   const url = yapim ? posterUrl(yapim.posterYolu, "w185") : null;
   return (
-    <div className="afis aspect-[2/3]">
+    <div className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt={yapim?.baslik ?? `#${movieId}`} className="w-full h-full object-cover" />

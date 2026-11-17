@@ -28,7 +28,7 @@ export function mesajOzeti(m: { icerik: string; tur?: string }): string {
   return m.icerik;
 }
 
-export async function mesajlariGetir(sohbetId: string): Promise<Mesaj[]> {
+export async function mesajlariGetir(sohbetId: string, limit = 100): Promise<Mesaj[]> {
   type Satir = { id: number; gonderen_id: string; icerik: string; created_at: string; tur?: Mesaj["tur"]; medya_yolu?: string | null; sure_sn?: number | null };
   let satirlar: Satir[];
   const yeni = await supabase
@@ -36,14 +36,14 @@ export async function mesajlariGetir(sohbetId: string): Promise<Mesaj[]> {
     .select("id, gonderen_id, icerik, created_at, tur, medya_yolu, sure_sn")
     .eq("sohbet_id", sohbetId)
     .order("id", { ascending: false })
-    .limit(200);
+    .limit(limit);
   if (yeni.error) {
     const eski = await supabase
       .from("mesajlar")
       .select("id, gonderen_id, icerik, created_at")
       .eq("sohbet_id", sohbetId)
       .order("id", { ascending: false })
-      .limit(200);
+      .limit(limit);
     satirlar = (eski.data ?? []) as Satir[];
   } else {
     satirlar = (yeni.data ?? []) as Satir[];

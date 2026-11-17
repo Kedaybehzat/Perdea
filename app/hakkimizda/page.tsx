@@ -21,7 +21,7 @@ export default function HakkimizdaPage() {
             <span className="text-emerald-700">ruh eşini bul.</span>
           </h1>
           <p className="text-lg text-stone-600 leading-relaxed">
-            Perdea, Türkiye'deki sinefiller için tasarlanmış bir sosyal
+            Perdea, Türkiye’deki sinefiller için tasarlanmış bir sosyal
             platform. Film, dizi ve anime zevkine göre insanlarla tanışman,
             birlikte keşfetmen ve konuşman için tek çatı.
           </p>
@@ -43,7 +43,7 @@ export default function HakkimizdaPage() {
           </h2>
           <p className="text-stone-700 leading-relaxed">
             Eşleşme algoritması. Letterboxd puanlıyor, Perdea bir adım daha
-            atıyor — aynı zevkte kişileri buluşturuyor. "Film ikizini bul."
+            atıyor — aynı zevkte kişileri buluşturuyor. “Film ikizini bul.”
           </p>
         </div>
       </section>

@@ -25,7 +25,12 @@ export async function girisYap(formData: FormData) {
   const { error } = await supabase.auth.signInWithPassword({ email, password })
 
   if (error) {
-    redirect('/giris?hata=' + encodeURIComponent(error.message))
+    const mesaj = /Invalid login credentials/i.test(error.message)
+      ? 'E-posta ya da şifre hatalı.'
+      : /rate limit|too many/i.test(error.message)
+        ? 'Çok fazla deneme yaptın. Birkaç dakika bekle.'
+        : 'Giriş yapılamadı. Biraz sonra yeniden dene.'
+    redirect('/giris?hata=' + encodeURIComponent(mesaj))
   }
 
   // 4. başarılıysa anasayfaya

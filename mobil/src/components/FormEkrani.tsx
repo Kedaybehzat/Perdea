@@ -2,7 +2,7 @@
 import { router } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PerdeBaslik from "@/components/Perde";
 import { bosluk, renk } from "@/tema";
@@ -20,7 +20,7 @@ export default function FormEkrani({
 }) {
   const kenar = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: kenar.bottom + bosluk.xxl }}>
         <View>
           <PerdeBaslik baslik={baslik} vurgu={vurgu} aciklama={aciklama} />

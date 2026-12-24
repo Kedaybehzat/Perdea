@@ -1,6 +1,6 @@
 import { Camera } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Kart } from "@/components/Kart";
 import { Alan, Avatar, Dugme, HataKutusu, Metin } from "@/components/temel";
@@ -109,7 +109,7 @@ export default function ProfilDuzenle() {
   const gorunenAd = ad.trim() || profil?.username || "Perdea üyesi";
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <UstCubuk ustEtiket="Profil" baslik="Profili düzenle" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: bosluk.l, gap: bosluk.l, paddingBottom: kenar.bottom + bosluk.xxl }}>
         <View style={{ alignItems: "center", gap: bosluk.s }}>

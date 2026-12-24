@@ -1,5 +1,6 @@
 // Eşleşme hesabı — web'deki lib/eslesme.ts ile AYNI mantık (orası değişirse burayı da güncelle).
 // Uyum = ortak favori / benim favori sayım. Ortak puanlar yakınsa bonus.
+import { engellediklerim } from "./engel";
 import { supabase } from "./supabase";
 
 export type Aday = {
@@ -15,11 +16,12 @@ export type Aday = {
   favoriIlk4: number[];
 };
 
-export async function adaylariGetir(benId: string, limit = 6): Promise<{ favoriSayim: number; adaylar: Aday[] }> {
-  const [{ data: favorilerim }, { data: puanlarim }, { data: kararlar }] = await Promise.all([
+export async function adaylariGetir(benId: string, limit = 10): Promise<{ favoriSayim: number; adaylar: Aday[] }> {
+  const [{ data: favorilerim }, { data: puanlarim }, { data: kararlar }, engelliler] = await Promise.all([
     supabase.from("favorites").select("movie_id").eq("user_id", benId),
     supabase.from("ratings").select("movie_id, score").eq("user_id", benId),
     supabase.from("matches").select("aday_id").eq("user_id", benId),
+    engellediklerim(),
   ]);
   const favoriIdleri = (favorilerim ?? []).map((f) => f.movie_id as number);
   if (!favoriIdleri.length) return { favoriSayim: 0, adaylar: [] };
@@ -34,7 +36,7 @@ export async function adaylariGetir(benId: string, limit = 6): Promise<{ favoriS
 
   const ortak = new Map<string, Set<number>>();
   (digerFavoriler ?? []).forEach((f) => {
-    if (kararVerdiklerim.has(f.user_id)) return;
+    if (kararVerdiklerim.has(f.user_id) || engelliler.has(f.user_id)) return;
     if (!ortak.has(f.user_id)) ortak.set(f.user_id, new Set());
     ortak.get(f.user_id)!.add(f.movie_id);
   });

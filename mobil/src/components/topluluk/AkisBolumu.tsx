@@ -3,9 +3,11 @@ import { Heart, Rss, Flag, Trash2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import BildirModal, { type BildirHedefi } from "@/components/BildirModal";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { KisiBaglantisi, profileGit } from "@/components/Kisi";
 import { Avatar, BosDurum, Dugme, HataKutusu, Yukleniyor } from "@/components/temel";
 import { hataMesaji } from "@/lib/hata";
 import { useOturum } from "@/lib/oturum";
+import { engellediklerim } from "@/lib/engel";
 import { supabase } from "@/lib/supabase";
 import { goreceli } from "@/lib/zaman";
 import { bosluk, kose, renk, yazi } from "@/tema";
@@ -33,9 +35,12 @@ export default function AkisBolumu({ ust }: { ust: React.ReactElement }) {
   const [yenileniyor, setYenileniyor] = useState(false);
 
   const yukle = useCallback(async () => {
-    const { data, error } = await supabase.from("gonderi_ozet").select("*").order("created_at", { ascending: false }).limit(50);
+    const [{ data, error }, engelliler] = await Promise.all([
+      supabase.from("gonderi_ozet").select("*").order("created_at", { ascending: false }).limit(50),
+      engellediklerim(),
+    ]);
     if (error) setHata(hataMesaji(error));
-    const liste = (data ?? []) as Gonderi[];
+    const liste = ((data ?? []) as Gonderi[]).filter((g) => !engelliler.has(g.user_id));
     setGonderiler(liste);
     if (benId && liste.length) {
       const { data: b } = await supabase
@@ -150,10 +155,12 @@ export default function AkisBolumu({ ust }: { ust: React.ReactElement }) {
           return (
             <View style={[s.kart, { marginHorizontal: bosluk.l }]}>
               <View style={{ flexDirection: "row", gap: bosluk.m }}>
-                <Avatar ad={ad} url={g.avatar_url} boyut={42} />
+                <KisiBaglantisi username={g.username} ad={ad}>
+                  <Avatar ad={ad} url={g.avatar_url} boyut={42} />
+                </KisiBaglantisi>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: yazi.govde, fontSize: 13, color: renk.yaziOrta }}>
-                    <Text style={{ fontFamily: yazi.yariKalin, color: renk.yazi }}>{ad}</Text> · {goreceli(g.created_at)}
+                    <Text onPress={() => profileGit(g.username)} style={{ fontFamily: yazi.yariKalin, color: renk.yazi }}>{ad}</Text> · {goreceli(g.created_at)}
                   </Text>
                   <Text style={{ fontFamily: yazi.govde, fontSize: 17, lineHeight: 25, color: renk.yazi, marginTop: 4 }}>{g.icerik}</Text>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: bosluk.s, marginTop: bosluk.s, marginLeft: -8 }}>

@@ -1,5 +1,6 @@
 import * as Haptics from "expo-haptics";
-import { Heart, Search, SearchX, Star, X } from "lucide-react-native";
+import { router } from "expo-router";
+import { ChevronRight, Clapperboard, Heart, Search, SearchX, Star, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Modal, Platform, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import Afis from "@/components/Afis";
@@ -162,6 +163,17 @@ export default function Kesfet() {
               ))}
             </View>
 
+            {!aranan ? (
+              <Pressable onPress={() => router.push("/vizyon")} accessibilityRole="button" style={({ pressed }) => [s.vizyon, pressed && { opacity: 0.9 }]}>
+                <Clapperboard size={22} color={renk.altin} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: yazi.baslik, fontSize: 17, color: "#fff" }}>Vizyondakiler</Text>
+                  <Text style={{ fontFamily: yazi.govde, fontSize: 13, color: "rgba(236,253,245,0.8)" }}>Bu hafta sinemada ve yakında</Text>
+                </View>
+                <ChevronRight size={20} color="#fff" />
+              </Pressable>
+            ) : null}
+
             {aranan && liste ? (
               <Metin tur="kucuk" style={{ paddingHorizontal: bosluk.l }}>
                 “{aranan}” için {liste.length} sonuç
@@ -295,6 +307,15 @@ const s = StyleSheet.create({
     minHeight: 48,
   },
   aramaGirdi: { flex: 1, fontFamily: yazi.govde, fontSize: 16, color: renk.yazi, paddingVertical: 10 },
+  vizyon: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: bosluk.m,
+    marginHorizontal: bosluk.l,
+    padding: bosluk.l,
+    borderRadius: kose.l,
+    backgroundColor: renk.perde800,
+  },
   sekmeler: {
     flexDirection: "row",
     alignSelf: "flex-start",

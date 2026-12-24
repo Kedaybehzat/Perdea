@@ -9,6 +9,9 @@
 - Aynı Supabase veritabanı; yalnızca **anon** anahtar (`EXPO_PUBLIC_*`). Uygulamaya gizli anahtar gömme. Yetkiyi RLS/RPC belirler; web'deki RPC'lerin aynısı çağrılır (`sohbet_ac`, `mesaj_gonder`, `sohbetlerim`, ...).
 - TMDB anahtarı uygulamada YOK → `EXPO_PUBLIC_API_URL` + `/api/mobil/tmdb` (web tarafı: `app/api/mobil/tmdb/route.ts`).
 - Görsel dil web ile aynı: değerler `mobil/src/tema.ts`. Büyük harfli etiketlerde `textTransform` KULLANMA ("i" → "I" yapıyor); `buyuk()` yardımcı fonksiyonunu kullan.
+- Diziler `movie_id` içinde EKSİ sayıyla taşınır (dizi 1399 → -1399); kural `lib/tmdb.ts` başında.
+- Kişi adı/avatarı her yerde `components/Kisi.tsx` ile profile bağlanır. Engellenenler `lib/engel.ts` ile akış, başlık ve eşleşmeden süzülür.
+- `KeyboardAvoidingView` iki platformda da `behavior="padding"`: Android kenardan kenara çizdiği için pencere klavyeyle küçülmüyor.
 - Kopya mantık: `mobil/src/lib/eslesme.ts` ↔ `lib/eslesme.ts`, `mobil/src/lib/hata.ts` ↔ `lib/hata.ts`. Birini değiştirince diğerini de güncelle.
 
 ## Dosya haritası
@@ -23,6 +26,8 @@
 | Cosplay buluşmaları | `src/app/cosplay/` |
 | Ben Kimim? | `src/app/oyun/` (`[kod].tsx`: 3 sn yoklama, Realtime yok) |
 | Tek sohbet (yazı, fotoğraf, ses, engelle, bildir) | `src/app/sohbet/[id].tsx` |
+| Başka üyenin profili (mesaj, bildir, engelle) | `src/app/u/[username].tsx` |
+| Vizyon | `src/app/vizyon.tsx` (Keşfet'ten açılır) |
 | Bildirimler | `src/app/bildirimler.tsx` |
 | Profil düzenle (avatar yükleme, hesap silme) | `src/app/profil-duzenle.tsx` |
 | Ortak | `src/components/` (temel, Perde, Afis, Kart, UstCubuk, BildirModal) |
@@ -46,4 +51,3 @@
 ## Sıradaki tur
 1. Gerçek cihaz testi (iOS Expo Go + Android development build) ve çıkan düzeltmeler.
 2. `eas init`, ikon/açılış görseli son hâli, mağaza ekran görüntüleri.
-3. Silinen hesap/sohbetin Storage dosyalarını temizleyen iş (şu an yetim kalıyor).

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import UstCubuk from "@/components/UstCubuk";
 import { Alan, Dugme, HataKutusu } from "@/components/temel";
 import { hataMesaji } from "@/lib/hata";
@@ -62,7 +62,7 @@ export default function YeniBulusma() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <UstCubuk ustEtiket="Cosplay" baslik="Buluşma düzenle" />
       <ScrollView contentContainerStyle={{ padding: bosluk.l, gap: bosluk.l }} keyboardShouldPersistTaps="handled">
         <Alan etiket="Başlık" value={baslik} onChangeText={setBaslik} maxLength={90} placeholder="örn. Ghibli temalı piknik" />

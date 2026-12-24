@@ -1,7 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
-import { CalendarDays, MapPin, Users } from "lucide-react-native";
+import { CalendarDays, Flag, MapPin, Users } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
+import BildirModal, { type BildirHedefi } from "@/components/BildirModal";
+import { KisiBaglantisi, profileGit } from "@/components/Kisi";
 import { Kart } from "@/components/Kart";
 import UstCubuk from "@/components/UstCubuk";
 import { Alan, Avatar, Dugme, HataKutusu, Metin, Yukleniyor } from "@/components/temel";
@@ -9,6 +11,7 @@ import { hataMesaji } from "@/lib/hata";
 import { useOturum } from "@/lib/oturum";
 import { supabase } from "@/lib/supabase";
 import { bosluk, renk, yazi } from "@/tema";
+import GuvenlikNotu from "@/components/GuvenlikNotu";
 import { tamTarih, type Bulusma } from "./index";
 
 type Katilimci = { user_id: string; karakter: string | null; username?: string | null; avatar_url?: string | null };
@@ -21,6 +24,8 @@ export default function BulusmaDetay() {
   const [katilimcilar, setKatilimcilar] = useState<Katilimci[]>([]);
   const [karakter, setKarakter] = useState("");
   const [hata, setHata] = useState<string>();
+  const [bildir, setBildir] = useState<BildirHedefi>(null);
+  const [iptalOnay, setIptalOnay] = useState(false);
   const [bekliyor, setBekliyor] = useState(false);
 
   const yukle = useCallback(async () => {
@@ -31,8 +36,10 @@ export default function BulusmaDetay() {
     const idler = satirlar.map((x) => x.user_id);
     const { data: u } = idler.length ? await supabase.from("users").select("id, username, avatar_url").in("id", idler) : { data: [] };
     const harita = new Map((u ?? []).map((x) => [x.id as string, x]));
+    // Zaten katıldıysam kutuda karakterim yazsın.
+    setKarakter((k) => k || satirlar.find((x) => x.user_id === benId)?.karakter || "");
     setKatilimcilar(satirlar.map((x) => ({ ...x, username: harita.get(x.user_id)?.username, avatar_url: harita.get(x.user_id)?.avatar_url })));
-  }, [id]);
+  }, [id, benId]);
 
   useEffect(() => {
     void yukle();
@@ -70,10 +77,11 @@ export default function BulusmaDetay() {
   const duzenleyen = b.duzenleyen_id === benId;
   const dolu = b.kontenjan != null && b.katilimci_sayisi >= b.kontenjan;
   const gecti = new Date(b.zaman).getTime() < Date.now();
+  const katil = () => calistir(() => supabase.rpc("bulusmaya_katil", { p_bulusma: b.id, p_karakter: karakter.trim() || null }));
   const kapali = b.durum === "iptal" || gecti;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <UstCubuk ustEtiket={b.tema ?? "Cosplay buluşması"} baslik={b.baslik} />
       <ScrollView contentContainerStyle={{ padding: bosluk.l, gap: bosluk.l }} keyboardShouldPersistTaps="handled">
         <Kart style={{ gap: bosluk.m }}>
@@ -94,14 +102,33 @@ export default function BulusmaDetay() {
           ) : katildim ? (
             <>
               <Metin tur="altBaslik">{duzenleyen ? "Bu buluşmayı sen düzenliyorsun" : "Katılıyorsun"}</Metin>
+              <Alan etiket="Kim olarak geliyorsun? (isteğe bağlı)" value={karakter} onChangeText={setKarakter} maxLength={60} placeholder="örn. Totoro" />
+              <Dugme bekliyor={bekliyor} onPress={katil}>
+                Karakterimi güncelle
+              </Dugme>
               {duzenleyen ? (
-                <Dugme
-                  tur="tehlike"
-                  bekliyor={bekliyor}
-                  onPress={() => calistir(() => supabase.from("bulusmalar").update({ durum: "iptal" }).eq("id", b.id).eq("duzenleyen_id", benId!))}
-                >
-                  Buluşmayı iptal et
-                </Dugme>
+                iptalOnay ? (
+                  <>
+                    <Metin renk={renk.gul}>Buluşma iptal edilecek ve katılımcılar iptal olarak görecek. Geri alınamaz.</Metin>
+                    <View style={{ flexDirection: "row", gap: bosluk.m }}>
+                      <Dugme tur="cizgi" onPress={() => setIptalOnay(false)} style={{ flex: 1 }}>
+                        Vazgeç
+                      </Dugme>
+                      <Dugme
+                        tur="tehlike"
+                        bekliyor={bekliyor}
+                        onPress={() => calistir(() => supabase.from("bulusmalar").update({ durum: "iptal" }).eq("id", b.id).eq("duzenleyen_id", benId!))}
+                        style={{ flex: 1 }}
+                      >
+                        İptal et
+                      </Dugme>
+                    </View>
+                  </>
+                ) : (
+                  <Dugme tur="cizgi" onPress={() => setIptalOnay(true)}>
+                    Buluşmayı iptal et
+                  </Dugme>
+                )
               ) : (
                 <Dugme
                   tur="cizgi"
@@ -118,10 +145,7 @@ export default function BulusmaDetay() {
             <>
               <Metin tur="altBaslik">Katıl</Metin>
               <Alan etiket="Kim olarak geliyorsun? (isteğe bağlı)" value={karakter} onChangeText={setKarakter} maxLength={60} placeholder="örn. Totoro" />
-              <Dugme
-                bekliyor={bekliyor}
-                onPress={() => calistir(() => supabase.rpc("bulusmaya_katil", { p_bulusma: b.id, p_karakter: karakter.trim() || null }))}
-              >
+              <Dugme bekliyor={bekliyor} onPress={katil}>
                 Ben de geliyorum
               </Dugme>
             </>
@@ -132,9 +156,11 @@ export default function BulusmaDetay() {
         <Metin tur="altBaslik">Gelenler</Metin>
         {katilimcilar.map((k) => (
           <View key={k.user_id} style={{ flexDirection: "row", alignItems: "center", gap: bosluk.m }}>
-            <Avatar ad={k.username ?? "üye"} url={k.avatar_url} boyut={40} />
+            <KisiBaglantisi username={k.username} ad={k.username ?? "üye"}>
+              <Avatar ad={k.username ?? "üye"} url={k.avatar_url} boyut={40} />
+            </KisiBaglantisi>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: yazi.yariKalin, fontSize: 15, color: renk.yazi }}>
+              <Text onPress={() => profileGit(k.username)} style={{ fontFamily: yazi.yariKalin, fontSize: 15, color: renk.yazi }}>
                 {k.username ?? "üye"}
                 {k.user_id === b.duzenleyen_id ? " · düzenleyen" : ""}
               </Text>
@@ -142,7 +168,14 @@ export default function BulusmaDetay() {
             </View>
           </View>
         ))}
+        <GuvenlikNotu />
+        {!duzenleyen ? (
+          <Dugme tur="cizgi" ikon={Flag} onPress={() => setBildir({ tur: "bulusma", id: b.id })}>
+            Bu ilanda sorun mu var? Bildir
+          </Dugme>
+        ) : null}
       </ScrollView>
+      <BildirModal hedef={bildir} kapat={() => setBildir(null)} />
     </KeyboardAvoidingView>
   );
 }

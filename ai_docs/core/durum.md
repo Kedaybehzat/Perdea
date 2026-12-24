@@ -50,6 +50,7 @@ Eski `~/Desktop/projects/perdea2` iCloud sync tuzağı yüzünden taşındı (`t
   - "Confirm email" açıkken kayıt çalışıyor (profil tetikleyiciyle açılıyor).
   - Afiş kartlarındaki siyah şerit düzeltildi (`tuzaklar.md`).
   - **DB:** `docs/migrations/2026-11-16_moderasyon_dosya.sql` (beşinci dosya). Yayın adımları: kökteki `YAYIN.md`.
+- **8. tur (24 Ara) — mobil eksikler:** başka üyelerin profili, Vizyon, profilde puanlananlar, başlık arama/sıralama, cosplay şehir/geçmiş süzgeci, salon ve buluşma bildirme, oyun kapasitesi; Android'de klavye düzeltmesi. Dizi favorilerindeki yanlış afiş web + mobilde düzeldi. → `gorevler/mobil.md`
 - Eski kullanılmayan bileşenler (`KarsilamaKarti`, `Sayac`, `YakindaSayfasi`) silindi.
 
 ## Kalan işler (sıralı)

@@ -3,7 +3,7 @@ const API = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 const GORSEL = "https://image.tmdb.org/t/p";
 
 export type Yapim = {
-  id: number;
+  id: number; // eksi = dizi (web lib/tmdb.ts ile aynı kural)
   baslik: string;
   posterYolu: string | null;
   arkaplanYolu: string | null;
@@ -28,6 +28,8 @@ async function cagir(parametreler: Record<string, string>): Promise<Yapim[]> {
 
 export const trend = (tur: "hepsi" | "film" | "dizi") => cagir({ tip: "trend", tur });
 export const ara = (q: string) => cagir({ tip: "ara", q });
+export const vizyondakiler = () => cagir({ tip: "vizyon" });
+export const yakindakiler = () => cagir({ tip: "yakinda" });
 
 const onbellek = new Map<number, Yapim>();
 

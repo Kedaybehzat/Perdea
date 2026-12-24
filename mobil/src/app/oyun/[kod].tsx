@@ -2,7 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import { Check, Copy, Crown, Trophy } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
 import { Kart, Secici } from "@/components/Kart";
 import { PerdeZemin } from "@/components/Perde";
 import UstCubuk from "@/components/UstCubuk";
@@ -100,7 +100,7 @@ export default function OdaEkrani() {
   const kurucuyum = oda.kurucu_id === ben;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <UstCubuk ustEtiket={`Oda ${oda.kod} · ${oda.tur}. tur`} baslik={oda.ad} />
       <ScrollView contentContainerStyle={{ padding: bosluk.l, gap: bosluk.l }} keyboardShouldPersistTaps="handled">
         <HataKutusu mesaj={hata} />
@@ -274,7 +274,11 @@ function KarakterAsamasi({ durum, bekliyor, calistir }: AsamaProps) {
             {oyuncuAdi(hedef)} için yazdın: {hedef.karakter}
           </Metin>
           <Metin renk={renk.yaziOrta}>Herkes yazınca oyun başlar.</Metin>
-          <Dugme tur="cizgi" onPress={() => setDuzenle(true)}>
+          <Dugme tur="cizgi" onPress={() => {
+              setKarakter(hedef.karakter ?? "");
+              setEser(hedef.eser ?? "");
+              setDuzenle(true);
+            }}>
             Değiştir
           </Dugme>
         </>
@@ -283,7 +287,7 @@ function KarakterAsamasi({ durum, bekliyor, calistir }: AsamaProps) {
           <Metin tur="altBaslik">{oyuncuAdi(hedef)} kim olsun?</Metin>
           <Metin renk={renk.yaziOrta}>O göremeyecek; diğer herkes görecek.</Metin>
           <Alan etiket="Karakter" value={karakter} onChangeText={setKarakter} maxLength={60} placeholder="örn. Totoro" />
-          <Alan etiket="Hangi yapımdan? (isteğe bağlı)" value={eser} onChangeText={setEser} maxLength={80} placeholder="örn. Komşum Totoro" />
+          <Alan etiket="Hangi yapımdan? (isteğe bağlı)" value={eser} onChangeText={setEser} maxLength={60} placeholder="örn. Komşum Totoro" />
           <Dugme
             bekliyor={bekliyor}
             devreDisi={!karakter.trim()}

@@ -2,13 +2,15 @@ import { useLocalSearchParams } from "expo-router";
 import { Heart, Flag, Trash2 } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import BildirModal, { type BildirHedefi } from "@/components/BildirModal";
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Kart } from "@/components/Kart";
+import { KisiBaglantisi, profileGit } from "@/components/Kisi";
+import { Kart, Secici } from "@/components/Kart";
 import UstCubuk from "@/components/UstCubuk";
 import { Avatar, Dugme, HataKutusu, Metin, Yukleniyor } from "@/components/temel";
 import { hataMesaji } from "@/lib/hata";
 import { useOturum } from "@/lib/oturum";
+import { engellediklerim } from "@/lib/engel";
 import { supabase } from "@/lib/supabase";
 import { goreceli } from "@/lib/zaman";
 import { bosluk, kose, renk, yazi } from "@/tema";
@@ -26,6 +28,13 @@ type Entry = {
   begeni_sayisi: number;
 };
 
+type Sira = "eski" | "yeni" | "begeni";
+const SIRALAR = [
+  ["eski", "Baştan"],
+  ["yeni", "Sondan"],
+  ["begeni", "En beğenilen"],
+] as const;
+
 export default function BaslikEkrani() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { oturum } = useOturum();
@@ -35,6 +44,7 @@ export default function BaslikEkrani() {
   const [baslik, setBaslik] = useState<{ id: string; baslik: string } | null | undefined>(undefined);
   const [entryler, setEntryler] = useState<Entry[]>([]);
   const [begendiklerim, setBegendiklerim] = useState<Set<string>>(new Set());
+  const [sira, setSira] = useState<Sira>("eski");
   const [metin, setMetin] = useState("");
   const [hata, setHata] = useState<string>();
   const [bekliyor, setBekliyor] = useState(false);
@@ -43,13 +53,13 @@ export default function BaslikEkrani() {
     const { data: b } = await supabase.from("baslik_ozet").select("id, baslik").eq("slug", slug).maybeSingle();
     setBaslik((b as { id: string; baslik: string } | null) ?? null);
     if (!b) return;
-    const { data } = await supabase
-      .from("entry_ozet")
-      .select("*")
-      .eq("baslik_id", b.id)
-      .order("created_at", { ascending: true })
-      .limit(200);
-    const liste = (data ?? []) as Entry[];
+    let sorgu = supabase.from("entry_ozet").select("*").eq("baslik_id", b.id);
+    if (sira === "begeni") sorgu = sorgu.order("begeni_sayisi", { ascending: false });
+    const [{ data }, engelliler] = await Promise.all([
+      sorgu.order("created_at", { ascending: sira === "eski" }).limit(200),
+      engellediklerim(),
+    ]);
+    const liste = ((data ?? []) as Entry[]).filter((e) => !engelliler.has(e.user_id));
     setEntryler(liste);
     if (benId && liste.length) {
       const { data: g } = await supabase
@@ -62,7 +72,7 @@ export default function BaslikEkrani() {
         );
       setBegendiklerim(new Set((g ?? []).map((r) => r.entry_id as string)));
     }
-  }, [slug, benId]);
+  }, [slug, benId, sira]);
 
   useEffect(() => {
     void yukle();
@@ -113,7 +123,7 @@ export default function BaslikEkrani() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <UstCubuk ustEtiket="Başlık" baslik={baslik?.baslik ?? "Bulunamadı"} />
       {baslik === null ? (
         <View style={{ padding: bosluk.xl }}>
@@ -132,6 +142,7 @@ export default function BaslikEkrani() {
                   {baslik.baslik}
                 </Metin>
                 <Metin tur="kucuk">{entryler.length} entry</Metin>
+                <Secici secenekler={SIRALAR} deger={sira} degistir={setSira} style={{ marginTop: bosluk.m }} />
               </View>
             }
             renderItem={({ item: e }) => {
@@ -141,9 +152,11 @@ export default function BaslikEkrani() {
                 <Kart>
                   <Text style={{ fontFamily: yazi.govde, fontSize: 17, lineHeight: 25, color: renk.yazi }}>{e.icerik}</Text>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: bosluk.s, marginTop: bosluk.m }}>
-                    <Avatar ad={ad} url={e.avatar_url} boyut={28} />
+                    <KisiBaglantisi username={e.username} ad={ad}>
+                      <Avatar ad={ad} url={e.avatar_url} boyut={28} />
+                    </KisiBaglantisi>
                     <Text style={{ flex: 1, fontFamily: yazi.govde, fontSize: 13, color: renk.yaziOrta }} numberOfLines={1}>
-                      <Text style={{ fontFamily: yazi.yariKalin, color: renk.yazi }}>{ad}</Text> · {goreceli(e.created_at)}
+                      <Text onPress={() => profileGit(e.username)} style={{ fontFamily: yazi.yariKalin, color: renk.yazi }}>{ad}</Text> · {goreceli(e.created_at)}
                     </Text>
                     <Pressable
                       onPress={() => begen(e)}

@@ -1,12 +1,12 @@
 // İçerik bildirme penceresi (mağaza kuralı: kullanıcı içeriği bildirilebilmeli).
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from "react-native";
 import { Alan, Dugme, HataKutusu, Metin } from "@/components/temel";
 import { useOturum } from "@/lib/oturum";
 import { supabase } from "@/lib/supabase";
 import { bosluk, kose, renk } from "@/tema";
 
-export type BildirHedefi = { tur: "entry" | "gonderi" | "sohbet" | "kullanici" | "bulusma"; id: string } | null;
+export type BildirHedefi = { tur: "entry" | "gonderi" | "sohbet" | "kullanici" | "bulusma" | "salon"; id: string } | null;
 
 export default function BildirModal({ hedef, kapat }: { hedef: BildirHedefi; kapat: () => void }) {
   const { oturum } = useOturum();
@@ -38,7 +38,7 @@ export default function BildirModal({ hedef, kapat }: { hedef: BildirHedefi; kap
   return (
     <Modal visible={hedef !== null} transparent animationType="slide" onRequestClose={kapatSifirla}>
       <Pressable style={s.arka} onPress={kapatSifirla} accessibilityLabel="Kapat" />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView behavior="padding">
         <View style={s.cekmece}>
           <Metin tur="altBaslik">Bildir</Metin>
           {tamam ? (

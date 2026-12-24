@@ -73,6 +73,8 @@ function Gezinme({ yazilarHazir }: { yazilarHazir: boolean }) {
           <Stack.Screen name="oyun/index" />
           <Stack.Screen name="oyun/[kod]" />
           <Stack.Screen name="u/[username]" />
+          <Stack.Screen name="yapim/[kod]" />
+          <Stack.Screen name="liste" />
           <Stack.Screen name="vizyon" />
           <Stack.Screen name="bildirimler" />
           <Stack.Screen name="profil-duzenle" />

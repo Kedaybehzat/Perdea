@@ -1,6 +1,6 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Armchair, PartyPopper, VenetianMask } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Secici } from "@/components/Kart";
 import PerdeBaslik from "@/components/Perde";
@@ -21,6 +21,11 @@ const BOLUMLER = [
 
 export default function Topluluk() {
   const [bolum, setBolum] = useState<"akis" | "baslik">("akis");
+  // Yapım sayfasındaki "Başlık aç" buraya başlık adıyla gelir.
+  const { ac, an } = useLocalSearchParams<{ ac?: string; an?: string }>();
+  useEffect(() => {
+    if (ac) setBolum("baslik");
+  }, [ac, an]);
 
   // Üst kısım her iki listenin de başlığı olarak kullanılır (liste ile birlikte kayar).
   const ust = (
@@ -52,5 +57,5 @@ export default function Topluluk() {
     </View>
   );
 
-  return bolum === "akis" ? <AkisBolumu ust={ust} /> : <BaslikBolumu ust={ust} />;
+  return bolum === "akis" ? <AkisBolumu ust={ust} /> : <BaslikBolumu key={an} ust={ust} acilacak={ac} kapandi={() => router.setParams({ ac: undefined, an: undefined })} />;
 }

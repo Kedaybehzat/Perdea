@@ -1,51 +1,53 @@
 // Bir kişinin profil sayfasında gösterilen sinema bilgisi (kendi profilim + başkalarının profili).
 import { supabase } from "./supabase";
+import { puanMetni } from "./tmdb";
+import { listeSayfasi, vitrinGetir, type ListeSatiri } from "./yapim";
 
 export type ProfilOzeti = {
-  favoriler: number[];
+  vitrin: number[];
+  vitrinSecilmis: boolean;
   favoriSayisi: number;
-  puanlar: { id: number; puan: number }[];
+  puanlar: ListeSatiri[]; // son 12
   puanSayisi: number;
   ortalama: string;
 };
 
-export const BOS_OZET: ProfilOzeti = { favoriler: [], favoriSayisi: 0, puanlar: [], puanSayisi: 0, ortalama: "—" };
+export const BOS_OZET: ProfilOzeti = {
+  vitrin: [],
+  vitrinSecilmis: false,
+  favoriSayisi: 0,
+  puanlar: [],
+  puanSayisi: 0,
+  ortalama: "—",
+};
 
-export async function profilOzeti(userId: string, favoriSiniri: number): Promise<ProfilOzeti> {
-  const [f, p] = await Promise.all([
-    supabase
-      .from("favorites")
-      .select("movie_id", { count: "exact" })
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(favoriSiniri),
-    supabase
-      .from("ratings")
-      .select("movie_id, score", { count: "exact" })
-      .eq("user_id", userId)
-      .order("updated_at", { ascending: false })
-      .limit(12),
+export async function profilOzeti(userId: string): Promise<ProfilOzeti> {
+  const [vitrin, favori, sonPuanlar, tumPuanlar] = await Promise.all([
+    vitrinGetir(userId),
+    supabase.from("favorites").select("movie_id", { count: "exact", head: true }).eq("user_id", userId),
+    listeSayfasi(userId, "puan", 1),
+    supabase.from("ratings").select("score").eq("user_id", userId).limit(1000),
   ]);
-  const favoriler = (f.data ?? []).map((r) => r.movie_id as number);
-  const puanlar = (p.data ?? []).map((r) => ({ id: r.movie_id as number, puan: r.score as number }));
+  const p = (tumPuanlar.data ?? []).map((r) => r.score as number);
   return {
-    favoriler,
-    favoriSayisi: f.count ?? favoriler.length,
-    puanlar,
-    puanSayisi: p.count ?? puanlar.length,
-    // Web'deki gibi son 12 puanın ortalaması.
-    ortalama: puanlar.length ? (puanlar.reduce((t, x) => t + x.puan, 0) / puanlar.length).toFixed(1) : "—",
+    vitrin: vitrin.idler,
+    vitrinSecilmis: vitrin.elleSecilmis,
+    favoriSayisi: favori.count ?? 0,
+    puanlar: sonPuanlar.satirlar.slice(0, 12),
+    puanSayisi: sonPuanlar.toplam,
+    ortalama: p.length ? puanMetni(p.reduce((t, x) => t + x, 0) / p.length) : "—",
   };
 }
 
-export async function ortakFavoriSayisi(benId: string, digerId: string): Promise<number> {
-  const { data } = await supabase.from("favorites").select("movie_id").eq("user_id", benId);
-  const idler = (data ?? []).map((r) => r.movie_id as number);
-  if (!idler.length) return 0;
-  const { count } = await supabase
+export async function ortakFavoriler(benId: string, digerId: string): Promise<number[]> {
+  const { data: benimkiler } = await supabase.from("favorites").select("movie_id").eq("user_id", benId);
+  const idler = (benimkiler ?? []).map((r) => r.movie_id as number);
+  if (!idler.length) return [];
+  const { data } = await supabase
     .from("favorites")
-    .select("movie_id", { count: "exact", head: true })
+    .select("movie_id")
     .eq("user_id", digerId)
-    .in("movie_id", idler);
-  return count ?? 0;
+    .in("movie_id", idler)
+    .order("created_at", { ascending: false });
+  return (data ?? []).map((r) => r.movie_id as number);
 }

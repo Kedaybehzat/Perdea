@@ -74,7 +74,7 @@ export async function pushSil() {
 export function yolaGit(yol: unknown) {
   if (typeof yol !== "string" || !yol.startsWith("/")) return;
   const temiz = yol.split("#")[0];
-  const bilinen = ["/sohbet", "/topluluk", "/bildirimler", "/baslik/", "/cosplay/", "/salon/", "/oyun/", "/u/", "/vizyon"];
+  const bilinen = ["/sohbet", "/topluluk", "/bildirimler", "/baslik/", "/cosplay/", "/salon/", "/oyun/", "/u/", "/yapim/", "/vizyon"];
   if (temiz === "/" || bilinen.some((b) => temiz === b || temiz.startsWith(b))) {
     router.push(temiz as never);
   } else {

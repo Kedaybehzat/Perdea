@@ -1,6 +1,6 @@
 # Mobil uygulama (`mobil/`)
 
-**Durum:** Özellik olarak web ile eşit (12 Kas 2026). Gerçek cihazda henüz denenmedi. Expo SDK 58 · React Native 0.88 · Expo Router (dosya tabanlı) · TypeScript.
+**Durum:** Özellik olarak web ile eşit (24 Ara 2026, 10. tur). Gerçek cihazda henüz denenmedi. Expo SDK 58 · React Native 0.88 · Expo Router (dosya tabanlı) · TypeScript.
 **Önce oku:** `mobil/README.md` (kurulum, çalıştırma, mağaza).
 
 ## Kurallar
@@ -12,7 +12,10 @@
 - Diziler `movie_id` içinde EKSİ sayıyla taşınır (dizi 1399 → -1399); kural `lib/tmdb.ts` başında.
 - Kişi adı/avatarı her yerde `components/Kisi.tsx` ile profile bağlanır. Engellenenler `lib/engel.ts` ile akış, başlık ve eşleşmeden süzülür.
 - `KeyboardAvoidingView` iki platformda da `behavior="padding"`: Android kenardan kenara çizdiği için pencere klavyeyle küçülmüyor.
-- Kopya mantık: `mobil/src/lib/eslesme.ts` ↔ `lib/eslesme.ts`, `mobil/src/lib/hata.ts` ↔ `lib/hata.ts`. Birini değiştirince diğerini de güncelle.
+- Afişler `components/YapimIzgarasi.tsx` → `AfisDugmesi` ile yapım sayfasına bağlanır; adres üretme `lib/yapim.ts` → `yapimaGit`.
+- Son SQL dosyası (`2026-12-24_yapim_liste_eslesme.sql`) çalışmadıysa: eşleşme `eskiHesap`e düşer; izleyeceğim, Perdea puanı, konuşulanlar ve "Geri al" gizlenir; izleme listesi kurulum notu gösterir.
+- "Mesaj yaz" yalnızca karşılıklı beğenide. Kendi beğenin yoksa `karsilikli_eslesme` çağırma (eski veritabanında tek taraflı beğeniyi sızdırır).
+- Kopya mantık: `mobil/src/lib/eslesme.ts` (yalnızca `eskiHesap`) ↔ `lib/eslesme.ts`, `mobil/src/lib/kesfet-secimi.ts` ↔ `lib/kesfet-secimi.ts`, `mobil/src/lib/yapim.ts` ↔ `lib/yapim.ts`, `mobil/src/lib/hata.ts` ↔ `lib/hata.ts`. Birini değiştirince diğerini de güncelle.
 
 ## Dosya haritası
 | Ekran | Dosya |
@@ -26,7 +29,10 @@
 | Cosplay buluşmaları | `src/app/cosplay/` |
 | Ben Kimim? | `src/app/oyun/` (`[kod].tsx`: 3 sn yoklama, Realtime yok) |
 | Tek sohbet (yazı, fotoğraf, ses, engelle, bildir) | `src/app/sohbet/[id].tsx` |
-| Başka üyenin profili (mesaj, bildir, engelle) | `src/app/u/[username].tsx` |
+| Başka üyenin profili (uyum, beğen/mesaj, bildir, engelle) | `src/app/u/[username].tsx` |
+| Yapım sayfası (`/yapim/film-603`, `/yapim/dizi-1399`) | `src/app/yapim/[kod].tsx` |
+| Favori / puan / izleme listesinin tamamı, vitrin seçimi | `src/app/liste.tsx` (`?kim=&tur=favori\|puan\|izlenecek`) |
+| Gönderiler (Akış + yapım sayfası ortak) | `src/lib/gonderi.ts`, `src/components/GonderiKarti.tsx` |
 | Vizyon | `src/app/vizyon.tsx` (Keşfet'ten açılır) |
 | Bildirimler | `src/app/bildirimler.tsx` |
 | Profil düzenle (avatar yükleme, hesap silme) | `src/app/profil-duzenle.tsx` |
@@ -35,7 +41,7 @@
 
 ## Push
 - Şema: `docs/migrations/2026-11-11d_mobil_push_avatar.sql` → `cihazlar` tablosu, `cihaz_kaydet/cihaz_sil` RPC, `bildirimler` ve `mesajlar` INSERT tetikleyicileri `pg_net` ile `https://exp.host/--/api/v2/push/send`'e istek atar. Push hatası asıl işlemi bozmaz.
-- İstemci: `src/lib/push.ts`. Bildirim `data.yol` web yolu taşır; `yolaGit` uygulama ekranına çevirir (rotalar web yollarıyla aynı tutuldu: `/sohbet`, `/topluluk`, `/baslik/x`, `/cosplay/x`, `/bildirimler`).
+- İstemci: `src/lib/push.ts`. Bildirim `data.yol` web yolu taşır; `yolaGit` uygulama ekranına çevirir (rotalar web yollarıyla aynı tutuldu: `/sohbet`, `/topluluk`, `/baslik/x`, `/cosplay/x`, `/yapim/x`, `/bildirimler`).
 - `extra.eas.projectId` yoksa (eas init yapılmadıysa) push sessizce kapalı kalır. Android'de Expo Go push desteklemez → development build.
 
 ## Medya

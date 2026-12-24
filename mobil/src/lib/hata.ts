@@ -43,10 +43,15 @@ export function hataMesaji(hata: { message?: string; code?: string } | null | un
   if (/Network request failed|Failed to fetch/i.test(metin)) {
     return "Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.";
   }
-  if (hata?.code === "42P01" || hata?.code === "PGRST202" || hata?.code === "PGRST205") {
+  if (kurulumEksikMi(hata)) {
     return "Bu özellik henüz kurulmamış (veritabanı dosyaları çalıştırılmalı).";
   }
   return "Bir şeyler ters gitti. Biraz sonra yeniden dene.";
+}
+
+// Tablo, sütun ya da fonksiyon henüz yok mu? (SQL dosyası çalıştırılmamış)
+export function kurulumEksikMi(hata: { code?: string } | null | undefined): boolean {
+  return ["42P01", "42703", "42883", "PGRST202", "PGRST204", "PGRST205"].includes(hata?.code ?? "");
 }
 
 // Supabase giriş/kayıt hatalarını Türkçeleştir.

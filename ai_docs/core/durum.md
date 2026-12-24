@@ -51,7 +51,8 @@ Eski `~/Desktop/projects/perdea2` iCloud sync tuzağı yüzünden taşındı (`t
   - Afiş kartlarındaki siyah şerit düzeltildi (`tuzaklar.md`).
   - **DB:** `docs/migrations/2026-11-16_moderasyon_dosya.sql` (beşinci dosya). Yayın adımları: kökteki `YAYIN.md`.
 - **8. tur (24 Ara) — mobil eksikler:** başka üyelerin profili, Vizyon, profilde puanlananlar, başlık arama/sıralama, cosplay şehir/geçmiş süzgeci, salon ve buluşma bildirme, oyun kapasitesi; Android'de klavye düzeltmesi. Dizi favorilerindeki yanlış afiş web + mobilde düzeldi. → `gorevler/mobil.md`
-- **9. tur (24 Ara) — site eksikleri:** yapım sayfası `/yapim/film-603`, izleme listesi, tam favori/puan listeleri, seçilebilir vitrin, Keşfet süzgeçleri, akışta sayfalama, profilde beğen/engelle/bildir, web'de fotoğraf yükleme, giriş sonrası geri dönüş, `error.tsx`, robots ve sitemap. Next 16.5.3. **DB:** `docs/migrations/2026-12-24_yapim_liste_eslesme.sql` (son dosya). → `gorevler/yapim-liste-eslesme.md`. Mobil karşılıkları ayrı dalda.
+- **9. tur (24 Ara) — site eksikleri:** yapım sayfası `/yapim/film-603`, izleme listesi, tam favori/puan listeleri, seçilebilir vitrin, Keşfet süzgeçleri, akışta sayfalama, profilde beğen/engelle/bildir, web'de fotoğraf yükleme, giriş sonrası geri dönüş, `error.tsx`, robots ve sitemap. Next 16.5.3. **DB:** `docs/migrations/2026-12-24_yapim_liste_eslesme.sql` (son dosya). → `gorevler/yapim-liste-eslesme.md`.
+- **10. tur (24 Ara) — site yenilikleri mobilde:** yapım sayfası, Keşfet süzgeçleri + sonsuz kaydırma, izleme listesi, tam listeler ve vitrin seçimi, veritabanındaki eşleşme hesabı + "Geri al", önce beğen sonra mesaj, yapım gönderileri, engellenenler listesi. → `gorevler/mobil.md`
 - Eski kullanılmayan bileşenler (`KarsilamaKarti`, `Sayac`, `YakindaSayfasi`) silindi.
 
 ## Kalan işler (sıralı)

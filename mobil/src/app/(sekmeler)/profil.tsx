@@ -1,20 +1,20 @@
 import { router, useFocusEffect } from "expo-router";
-import { Bell, ChevronRight, Film, LogOut, Pencil, Star, type LucideIcon } from "lucide-react-native";
+import { Bell, Bookmark, ChevronRight, Film, Heart, LogOut, Pencil, Star, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerdeZemin } from "@/components/Perde";
 import ProfilSayilari from "@/components/ProfilSayilari";
 import YapimIzgarasi from "@/components/YapimIzgarasi";
-import { Avatar, BosDurum, Dugme, Metin } from "@/components/temel";
+import { Avatar, BolumBasligi, BosDurum, Dugme } from "@/components/temel";
 import { useOturum } from "@/lib/oturum";
 import { BOS_OZET, profilOzeti } from "@/lib/profil";
 import { pushSil } from "@/lib/push";
 import { useSayilar } from "@/lib/sayac";
 import { supabase } from "@/lib/supabase";
 import { yapimlar, type Yapim } from "@/lib/tmdb";
+import type { ListeTuru } from "@/lib/yapim";
 import { bosluk, kose, renk, yazi } from "@/tema";
-
 
 export default function Profil() {
   const { oturum, profil, profiliYenile } = useOturum();
@@ -30,9 +30,9 @@ export default function Profil() {
       if (!benId) return;
       void profiliYenile();
       (async () => {
-        const o = await profilOzeti(benId, 30);
+        const o = await profilOzeti(benId);
         setOzet(o);
-        setAfisler(await yapimlar([...o.favoriler, ...o.puanlar.map((p) => p.id)]));
+        setAfisler(await yapimlar([...o.vitrin, ...o.puanlar.map((p) => p.id)]));
       })();
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [benId])
@@ -59,21 +59,31 @@ export default function Profil() {
       </PerdeZemin>
 
       <View style={{ padding: bosluk.l, gap: bosluk.l }}>
-        <Metin tur="altBaslik">Favorilerim</Metin>
-        {ozet.favoriler.length === 0 ? (
+        <BolumBasligi
+          baslik="Favori vitrini"
+          link={ozet.favoriSayisi ? (ozet.vitrinSecilmis ? "Değiştir" : "Vitrinini seç") : undefined}
+          onPress={() => listeyeGit("favori")}
+        />
+        {ozet.vitrin.length === 0 ? (
           <BosDurum ikon={Film} baslik="Henüz favorin yok" aciklama="Keşfet’te sevdiğin yapımları kalple işaretle; eşleşmelerin onlardan çıkıyor." />
         ) : (
-          <YapimIzgarasi satirlar={ozet.favoriler.map((id) => ({ id }))} afisler={afisler} />
+          <YapimIzgarasi satirlar={ozet.vitrin.map((id) => ({ id }))} afisler={afisler} sutun={4} />
         )}
 
-        <Metin tur="altBaslik">Puanladıklarım</Metin>
+        <BolumBasligi
+          baslik="Puanladıklarım"
+          link={ozet.puanSayisi > ozet.puanlar.length ? `Tümü (${ozet.puanSayisi})` : undefined}
+          onPress={() => listeyeGit("puan")}
+        />
         {ozet.puanlar.length === 0 ? (
-          <BosDurum ikon={Star} baslik="Henüz puan vermedin" aciklama="Keşfet’te bir yapıma dokunup puan ver, burada görünsün." />
+          <BosDurum ikon={Star} baslik="Henüz puan vermedin" aciklama="Keşfet’te bir yapımın sayfasını açıp puan ver, burada görünsün." />
         ) : (
           <YapimIzgarasi satirlar={ozet.puanlar} afisler={afisler} />
         )}
 
         <View style={s.kutu}>
+          <Satir ikon={Heart} etiket="Favorilerim" onPress={() => listeyeGit("favori")} />
+          <Satir ikon={Bookmark} etiket="İzleme listem" onPress={() => listeyeGit("izlenecek")} />
           <Satir ikon={Bell} etiket="Bildirimler" sayi={bildirim} onPress={() => router.push("/bildirimler")} />
           <Satir ikon={Pencil} etiket="Profili düzenle" onPress={() => router.push("/profil-duzenle")} />
           <Dugme
@@ -93,6 +103,8 @@ export default function Profil() {
     </ScrollView>
   );
 }
+
+const listeyeGit = (tur: ListeTuru) => router.push({ pathname: "/liste", params: { tur } });
 
 function Satir({ ikon: Ikon, etiket, sayi, onPress }: { ikon: LucideIcon; etiket: string; sayi?: number; onPress: () => void }) {
   return (

@@ -1,6 +1,6 @@
 # Yapım sayfası, listeler, Keşfet, eşleşme (24 Ara 2026)
 
-**Durum:** web BİTTİ. Mobil karşılıkları `mobil/` tarafında yapılacak.
+**Durum:** web ve mobil BİTTİ (mobil: `gorevler/mobil.md`).
 **DB:** `docs/migrations/2026-12-24_yapim_liste_eslesme.sql` (tekrar çalıştırılabilir, en son çalışır).
 
 ## Adresler

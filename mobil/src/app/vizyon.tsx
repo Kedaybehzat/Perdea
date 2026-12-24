@@ -3,11 +3,12 @@ import { router } from "expo-router";
 import { Armchair, Clapperboard, Star } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { FlatList, RefreshControl, Text, View } from "react-native";
-import Afis from "@/components/Afis";
 import { Secici } from "@/components/Kart";
 import { BosDurum, Dugme, Metin, Yukleniyor } from "@/components/temel";
 import UstCubuk from "@/components/UstCubuk";
-import { posterUrl, vizyondakiler, yakindakiler, type Yapim } from "@/lib/tmdb";
+import { AfisDugmesi } from "@/components/YapimIzgarasi";
+import { puanMetni, vizyondakiler, yakindakiler, type Yapim } from "@/lib/tmdb";
+import { gunAy } from "@/lib/zaman";
 import { bosluk, renk, yazi } from "@/tema";
 
 const BOLUMLER = [
@@ -85,15 +86,12 @@ export default function Vizyon() {
         renderItem={({ item: y }) => (
           // Tek kalan son film satırı doldurmasın diye en çok yarım genişlik.
           <View style={{ flex: 1, maxWidth: "48%" }}>
-            <Afis url={posterUrl(y.posterYolu, "w500")} baslik={y.baslik} />
-            <Text numberOfLines={2} style={{ marginTop: 8, fontFamily: yazi.yariKalin, fontSize: 15, lineHeight: 20, color: renk.yazi }}>
-              {y.baslik}
-            </Text>
+            <AfisDugmesi id={y.id} yapim={y} isimli />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               {y.tmdbPuani ? <Star size={12} color={renk.altin} fill={renk.altin} /> : null}
               <Text style={{ fontFamily: yazi.govde, fontSize: 13, color: renk.yaziOrta }}>
-                {y.tmdbPuani ? `${y.tmdbPuani.toFixed(1)} · ` : ""}
-                {y.yil ?? "—"}
+                {y.tmdbPuani ? `${puanMetni(y.tmdbPuani)} · ` : ""}
+                {bolum === "yakinda" && y.tarih ? gunAy(y.tarih) : (y.yil ?? "—")}
               </Text>
             </View>
           </View>

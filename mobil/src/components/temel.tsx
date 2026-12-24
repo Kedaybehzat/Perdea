@@ -163,6 +163,20 @@ export function BosDurum({
   );
 }
 
+// Bölüm başlığı + sağda isteğe bağlı bağlantı ("Tümü (42)").
+export function BolumBasligi({ baslik, link, onPress }: { baslik: string; link?: string; onPress: () => void }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: bosluk.m }}>
+      <Metin tur="altBaslik">{baslik}</Metin>
+      {link ? (
+        <Pressable onPress={onPress} hitSlop={10} accessibilityRole="link" accessibilityLabel={`${baslik}: ${link}`}>
+          <Text style={{ fontFamily: yazi.yariKalin, fontSize: 14, color: renk.zumrutKoyu }}>{link}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 export function Yukleniyor() {
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: bosluk.xxl }}>

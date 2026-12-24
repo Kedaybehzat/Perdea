@@ -23,3 +23,9 @@ export function goreceli(iso: string): string {
 export function ayYil(iso: string): string {
   return new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric" }).format(new Date(iso));
 }
+
+// "14 Ocak" — YYYY-AA-GG gün bilgisi saat dilimine göre kaymasın diye yerel gün olarak okunur.
+export function gunAy(tarih: string): string {
+  const [y, a, g] = tarih.split("-").map(Number);
+  return new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" }).format(new Date(y, a - 1, g));
+}

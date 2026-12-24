@@ -2,6 +2,7 @@ import { Camera } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Engellenenler from "@/components/Engellenenler";
 import { Kart } from "@/components/Kart";
 import { Alan, Avatar, Dugme, HataKutusu, Metin } from "@/components/temel";
 import UstCubuk from "@/components/UstCubuk";
@@ -179,6 +180,8 @@ export default function ProfilDuzenle() {
             Şifreyi değiştir
           </Dugme>
         </Kart>
+
+        <Engellenenler />
 
         <Kart style={{ gap: bosluk.m, borderColor: "#fecdd3", backgroundColor: "#fff7f8", marginTop: bosluk.l }}>
           <Metin tur="altBaslik">Hesabı sil</Metin>

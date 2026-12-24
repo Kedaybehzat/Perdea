@@ -1,33 +1,66 @@
 // Film verisi: TMDB anahtarı uygulamada YOK. Web sitesindeki /api/mobil/tmdb vekili çağrılır.
+import type { KesfetSecimi } from "./kesfet-secimi";
+
 const API = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 const GORSEL = "https://image.tmdb.org/t/p";
 
 export type Yapim = {
   id: number; // eksi = dizi (web lib/tmdb.ts ile aynı kural)
   baslik: string;
+  orjinalBaslik?: string;
   posterYolu: string | null;
   arkaplanYolu: string | null;
   ozet: string;
   yil: number | null;
+  tarih?: string | null; // YYYY-AA-GG
   tmdbPuani: number;
   tur: "film" | "dizi";
+  anime?: boolean;
 };
 
-export function posterUrl(yol: string | null, boyut: "w185" | "w342" | "w500" = "w342"): string | null {
+export type YapimAyrintisi = Yapim & {
+  janrlar: string[];
+  sure: string | null;
+  yaratici: { etiket: string; adlar: string[] } | null;
+  oyuncular: { id: number; ad: string; rol: string; foto: string | null }[];
+  fragman: string | null;
+  platformlar: { ad: string; logo: string | null }[];
+  platformBaglantisi: string | null;
+  benzerler: Yapim[];
+};
+
+export function posterUrl(yol: string | null, boyut: "w185" | "w342" | "w500" | "w1280" = "w342"): string | null {
   return yol ? `${GORSEL}/${boyut}${yol}` : null;
 }
 
-async function cagir(parametreler: Record<string, string>): Promise<Yapim[]> {
+async function istek(parametreler: Record<string, string>): Promise<Response> {
   if (!API) throw new Error("EXPO_PUBLIC_API_URL tanımlı değil.");
-  const adres = `${API}/api/mobil/tmdb?${new URLSearchParams(parametreler).toString()}`;
-  const yanit = await fetch(adres);
-  if (!yanit.ok) throw new Error(`Film verisi alınamadı (${yanit.status}).`);
-  const veri = (await yanit.json()) as { yapimlar?: Yapim[] };
-  return veri.yapimlar ?? [];
+  return fetch(`${API}/api/mobil/tmdb?${new URLSearchParams(parametreler).toString()}`);
 }
 
-export const trend = (tur: "hepsi" | "film" | "dizi") => cagir({ tip: "trend", tur });
-export const ara = (q: string) => cagir({ tip: "ara", q });
+async function oku<T>(parametreler: Record<string, string>): Promise<T> {
+  const yanit = await istek(parametreler);
+  if (!yanit.ok) throw new Error(`Film verisi alınamadı (${yanit.status}).`);
+  return (await yanit.json()) as T;
+}
+
+const cagir = async (parametreler: Record<string, string>) =>
+  (await oku<{ yapimlar?: Yapim[] }>(parametreler)).yapimlar ?? [];
+
+export async function kesfet(s: KesfetSecimi, sayfa: number): Promise<{ yapimlar: Yapim[]; toplamSayfa: number }> {
+  // Aramada TMDB süzgeç desteklemiyor; yalnızca tür geçerli.
+  const suzgec: Record<string, string> = s.sorgu ? { q: s.sorgu } : { janr: s.janr, yil: s.yil, sirala: s.sirala };
+  return oku({ tip: "kesfet", tur: s.tur, sayfa: String(sayfa), ...suzgec });
+}
+
+// Yapım yoksa null; bağlantı ya da sunucu hatasında fırlatır.
+export async function yapimAyrintisi(id: number): Promise<YapimAyrintisi | null> {
+  const yanit = await istek({ tip: "detay", id: String(id) });
+  if (yanit.status === 404) return null;
+  if (!yanit.ok) throw new Error(`Film verisi alınamadı (${yanit.status}).`);
+  return ((await yanit.json()) as { yapim: YapimAyrintisi }).yapim;
+}
+
 export const vizyondakiler = () => cagir({ tip: "vizyon" });
 export const yakindakiler = () => cagir({ tip: "yakinda" });
 
@@ -54,3 +87,8 @@ export async function yapimlar(idler: number[]): Promise<Map<number, Yapim>> {
 export function yapimiHatirla(y: Yapim) {
   onbellek.set(y.id, y);
 }
+
+export const turAdi = (y: Pick<Yapim, "tur" | "anime">) => (y.anime ? "Anime" : y.tur === "dizi" ? "Dizi" : "Film");
+
+// "7,8" — puan yoksa çizgi.
+export const puanMetni = (puan: number | null | undefined) => (puan ? puan.toFixed(1).replace(".", ",") : "—");

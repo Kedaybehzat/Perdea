@@ -1,21 +1,26 @@
 import { router, useFocusEffect } from "expo-router";
-import { Heart, Sparkles, Star, Users, X } from "lucide-react-native";
-import { useCallback, useState } from "react";
-import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
-import Afis from "@/components/Afis";
+import { Heart, Sparkles, Star, Undo2, Users, X } from "lucide-react-native";
+import { useCallback, useRef, useState } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { KisiBaglantisi, profileGit } from "@/components/Kisi";
 import PerdeBaslik, { PerdeZemin } from "@/components/Perde";
 import { Avatar, BosDurum, Dugme, HataKutusu, Metin, Yukleniyor } from "@/components/temel";
-import { adaylariGetir, kararVer, type Aday } from "@/lib/eslesme";
+import { AfisDugmesi } from "@/components/YapimIzgarasi";
+import UyumHalkasi from "@/components/UyumHalkasi";
+import { adaylariGetir, gecmeyiGeriAl, kararVer, sonGectigim, type EslesmeSonucu, type Aday } from "@/lib/eslesme";
+import { hataMesaji } from "@/lib/hata";
 import { useOturum } from "@/lib/oturum";
-import { posterUrl, yapimlar, type Yapim } from "@/lib/tmdb";
+import { yapimlar, type Yapim } from "@/lib/tmdb";
 import { bosluk, golge, kose, renk, yazi } from "@/tema";
 
 export default function Eslesme() {
   const { oturum } = useOturum();
   const benId = oturum?.user.id;
   const [adaylar, setAdaylar] = useState<Aday[] | null>(null);
-  const [favoriSayim, setFavoriSayim] = useState(0);
+  const [sayilar, setSayilar] = useState<Omit<EslesmeSonucu, "adaylar">>({ sevdigim: 0, gectigim: 0 });
+  const [sonGecilen, setSonGecilen] = useState<{ id: string; ad: string } | null>(null);
+  const [yuklemeHatasi, setYuklemeHatasi] = useState<string>();
+  const istekNo = useRef(0);
   const [afisler, setAfisler] = useState<Map<number, Yapim>>(new Map());
   const [bekliyor, setBekliyor] = useState(false);
   const [hata, setHata] = useState<string>();
@@ -23,10 +28,21 @@ export default function Eslesme() {
 
   const yukle = useCallback(async () => {
     if (!benId) return;
-    const sonuc = await adaylariGetir(benId);
-    setFavoriSayim(sonuc.favoriSayim);
-    setAdaylar(sonuc.adaylar);
-    setAfisler(await yapimlar(sonuc.adaylar.flatMap((a) => a.favoriIlk4)));
+    const no = ++istekNo.current;
+    try {
+      const [{ adaylar: gelen, ...s }, son] = await Promise.all([adaylariGetir(benId), sonGectigim(benId)]);
+      if (no !== istekNo.current) return;
+      setYuklemeHatasi(undefined);
+      setSayilar(s);
+      setSonGecilen(son);
+      setAdaylar(gelen);
+      const y = await yapimlar(gelen.flatMap((a) => a.favoriIlk4));
+      if (no === istekNo.current) setAfisler(y);
+    } catch (e) {
+      if (no !== istekNo.current) return;
+      setYuklemeHatasi(hataMesaji(e as { message?: string; code?: string }));
+      setAdaylar((a) => a ?? []);
+    }
   }, [benId]);
 
   useFocusEffect(
@@ -39,6 +55,7 @@ export default function Eslesme() {
     if (!benId || bekliyor) return;
     setBekliyor(true);
     setHata(undefined);
+    istekNo.current++; // süren liste isteği bu kişiyi geri getirmesin
     const sonuc = await kararVer(benId, aday.userId, k);
     setBekliyor(false);
     if (sonuc.hata) {
@@ -47,7 +64,22 @@ export default function Eslesme() {
     }
     setAdaylar((a) => (a ?? []).filter((x) => x.userId !== aday.userId));
     if (sonuc.eslesti) setEslesen(aday);
+    void yukle();
   }
+
+  async function geriAl(adayId?: string) {
+    if (!benId || bekliyor) return;
+    setBekliyor(true);
+    const sonuc = await gecmeyiGeriAl(benId, adayId);
+    setHata(sonuc.hata);
+    if (!sonuc.hata) await yukle();
+    setBekliyor(false);
+  }
+
+  const geriAlSatiri =
+    sonGecilen && sayilar.gectigim > 0 ? (
+      <GeriAl metin={`${sonGecilen.ad} geçildi.`} dugme="Geri al" onPress={() => geriAl(sonGecilen.id)} />
+    ) : null;
 
   const aday = adaylar?.[0];
   const ad = aday ? aday.displayName || aday.username || "Perdea üyesi" : "";
@@ -57,10 +89,16 @@ export default function Eslesme() {
       <ScrollView contentContainerStyle={{ paddingBottom: bosluk.xxl }}>
         <PerdeBaslik ustEtiket="Eşleş" baslik="Aynı sahnede" vurgu="duygulananlar" />
         <View style={{ padding: bosluk.l, gap: bosluk.l }}>
+          {adaylar?.length ? geriAlSatiri : null}
           {adaylar === null ? (
             <Yukleniyor />
+          ) : !aday && yuklemeHatasi ? (
+            <View style={{ gap: bosluk.m }}>
+              <HataKutusu mesaj={yuklemeHatasi} />
+              <Dugme onPress={yukle}>Yeniden dene</Dugme>
+            </View>
           ) : !aday ? (
-            favoriSayim === 0 ? (
+            sayilar.sevdigim === 0 ? (
               <BosDurum
                 ikon={Heart}
                 baslik="Önce birkaç favori seç"
@@ -71,9 +109,15 @@ export default function Eslesme() {
             ) : (
               <BosDurum
                 ikon={Users}
-                baslik="Şimdilik bu kadar"
+                baslik={sayilar.gectigim > 0 ? "Şimdilik herkese baktın" : "Şimdilik bu kadar"}
                 aciklama="Favorilerinle örtüşen yeni biri çıkınca burada görürsün. Favori ekledikçe ihtimal artar."
-              />
+              >
+                {geriAlSatiri}
+                {sayilar.gectigim > 0 ? (
+                  <GeriAl metin={`${sayilar.gectigim} kişiyi geçtin.`} dugme="Hepsine yeniden bak" onPress={() => geriAl()} />
+                ) : null}
+                <HataKutusu mesaj={hata} />
+              </BosDurum>
             )
           ) : (
             <View style={[s.kart, golge]}>
@@ -100,12 +144,9 @@ export default function Eslesme() {
                     Favori vitrini
                   </Metin>
                   <View style={{ flexDirection: "row", gap: bosluk.s }}>
-                    {aday.favoriIlk4.map((id) => {
-                      const y = afisler.get(id);
-                      return (
-                        <Afis key={id} url={y ? posterUrl(y.posterYolu) : null} baslik={y?.baslik ?? "Yapım"} style={{ flex: 1 }} />
-                      );
-                    })}
+                    {aday.favoriIlk4.map((id) => (
+                      <AfisDugmesi key={id} id={id} yapim={afisler.get(id)} style={{ flex: 1 }} />
+                    ))}
                     {Array.from({ length: Math.max(0, 4 - aday.favoriIlk4.length) }, (_, i) => (
                       <View key={`b${i}`} style={{ flex: 1 }} />
                     ))}
@@ -114,13 +155,12 @@ export default function Eslesme() {
               </View>
 
               <PerdeZemin style={{ padding: bosluk.xl, gap: bosluk.m }}>
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
-                  <Text style={s.yuzde}>%{aday.uyumYuzdesi}</Text>
-                  <Text style={s.uyum}>UYUM</Text>
+                <View style={{ alignItems: "center", marginBottom: bosluk.s }}>
+                  <UyumHalkasi yuzde={aday.uyumYuzdesi} />
                 </View>
-                <Satir ikon={Heart} metin={`${aday.ortakSayisi} ortak favoriniz var.`} />
+                <Satir ikon={Heart} metin={`İkinizin de sevdiği ${aday.ortakSayisi} yapım var.`} />
                 {aday.puanYakinligi != null ? (
-                  <Satir ikon={Star} metin={`Ortak izlediklerinize verdiğiniz puanlar %${aday.puanYakinligi} yakın.`} />
+                  <Satir ikon={Star} metin={`İkinizin de puanladığı ${aday.ortakPuanSayisi} yapımda puanlarınız %${aday.puanYakinligi} yakın.`} />
                 ) : null}
               </PerdeZemin>
 
@@ -191,6 +231,25 @@ export default function Eslesme() {
   );
 }
 
+function GeriAl({ metin, dugme, onPress }: { metin: string; dugme: string; onPress: () => void }) {
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: bosluk.s }}>
+      <Metin tur="kucuk" style={{ fontSize: 14 }}>
+        {metin}
+      </Metin>
+      <Pressable
+        onPress={onPress}
+        hitSlop={10}
+        accessibilityRole="button"
+        style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 }}
+      >
+        <Undo2 size={16} color={renk.zumrutKoyu} />
+        <Text style={{ fontFamily: yazi.yariKalin, fontSize: 14, color: renk.zumrutKoyu }}>{dugme}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Satir({ ikon: Ikon, metin }: { ikon: typeof Heart; metin: string }) {
   return (
     <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
@@ -220,8 +279,6 @@ const s = StyleSheet.create({
     borderColor: renk.cizgi,
     backgroundColor: renk.kagit,
   },
-  yuzde: { fontFamily: yazi.baslik, fontSize: 46, lineHeight: 50, color: "#fff" },
-  uyum: { fontFamily: yazi.kalin, fontSize: 12, letterSpacing: 2.4, color: renk.altin },
   kutlamaArka: { flex: 1, backgroundColor: "rgba(3,39,32,0.75)", alignItems: "center", justifyContent: "center", padding: bosluk.xl },
   kutlama: {
     width: "100%",

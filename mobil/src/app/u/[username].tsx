@@ -1,21 +1,25 @@
 // Başka bir üyenin profili (web'deki /u/[username] karşılığı).
-import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Ban, Film, Flag, Heart, MessageCircle, Sparkles, Star } from "lucide-react-native";
-import { useCallback, useEffect, useState } from "react";
+import { Redirect, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Ban, Flag, Heart, Star } from "lucide-react-native";
+import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BildirModal, { type BildirHedefi } from "@/components/BildirModal";
 import { Kart } from "@/components/Kart";
 import { PerdeZemin } from "@/components/Perde";
 import ProfilSayilari from "@/components/ProfilSayilari";
-import { Avatar, BosDurum, Dugme, HataKutusu, Metin, Yukleniyor } from "@/components/temel";
+import { Avatar, BolumBasligi, BosDurum, Dugme, HataKutusu, Yukleniyor } from "@/components/temel";
+import TanisDugmesi from "@/components/TanisDugmesi";
 import UstCubuk from "@/components/UstCubuk";
+import UyumHalkasi from "@/components/UyumHalkasi";
 import YapimIzgarasi from "@/components/YapimIzgarasi";
+import { eslesmeDurumu, uyumIle, type EslesmeDurumu, type Uyum } from "@/lib/eslesme";
 import { hataMesaji } from "@/lib/hata";
 import { useOturum, type Profil } from "@/lib/oturum";
-import { BOS_OZET, ortakFavoriSayisi, profilOzeti } from "@/lib/profil";
+import { BOS_OZET, ortakFavoriler, profilOzeti } from "@/lib/profil";
 import { supabase } from "@/lib/supabase";
 import { yapimlar, type Yapim } from "@/lib/tmdb";
+import type { ListeTuru } from "@/lib/yapim";
 import { ayYil } from "@/lib/zaman";
 import { bosluk, renk, yazi } from "@/tema";
 
@@ -28,13 +32,15 @@ export default function KisiProfili() {
   const kenar = useSafeAreaInsets();
   const [kisi, setKisi] = useState<Kisi | null | undefined>(undefined);
   const [ozet, setOzet] = useState(BOS_OZET);
-  const [ortak, setOrtak] = useState(0);
+  const [ortak, setOrtak] = useState<number[]>([]);
+  const [uyum, setUyum] = useState<Uyum | null>(null);
+  const [durum, setDurum] = useState<EslesmeDurumu>("yok");
   const [afisler, setAfisler] = useState<Map<number, Yapim>>(new Map());
   const [engelledim, setEngelledim] = useState(false);
   const [bildir, setBildir] = useState<BildirHedefi>(null);
   const [hata, setHata] = useState<string>();
   const [yuklemeHatasi, setYuklemeHatasi] = useState<string>();
-  const [bekliyor, setBekliyor] = useState<"mesaj" | "engel" | null>(null);
+  const [bekliyor, setBekliyor] = useState(false);
 
   const yukle = useCallback(async () => {
     if (!benId) return;
@@ -51,42 +57,38 @@ export default function KisiProfili() {
     }
     const k = data as Kisi | null;
     if (!k || k.id === benId) return setKisi(k);
-    const [o, ortakSayi, engel] = await Promise.all([
-      profilOzeti(k.id, 12),
-      ortakFavoriSayisi(benId, k.id),
+    const [o, ortaklar, u, d, engel] = await Promise.all([
+      profilOzeti(k.id),
+      ortakFavoriler(benId, k.id),
+      uyumIle(k.id),
+      eslesmeDurumu(benId, k.id),
       supabase.from("engeller").select("engellenen_id").eq("engellenen_id", k.id).maybeSingle(),
     ]);
     setOzet(o);
-    setOrtak(ortakSayi);
+    setOrtak(ortaklar);
+    setUyum(u);
+    setDurum(d);
     setEngelledim(Boolean(engel.data));
     setKisi(k);
-    setAfisler(await yapimlar([...o.favoriler, ...o.puanlar.map((p) => p.id)]));
+    setAfisler(await yapimlar([...o.vitrin, ...o.puanlar.map((p) => p.id), ...ortaklar.slice(0, 6)]));
   }, [username, benId]);
 
-  useEffect(() => {
-    void yukle();
-  }, [yukle]);
-
-  async function mesajYaz() {
-    if (!kisi) return;
-    setBekliyor("mesaj");
-    setHata(undefined);
-    const { data, error } = await supabase.rpc("sohbet_ac", { p_diger: kisi.id });
-    setBekliyor(null);
-    if (error || !data) return setHata(hataMesaji(error));
-    router.push({ pathname: "/sohbet/[id]", params: { id: String(data) } });
-  }
+  useFocusEffect(
+    useCallback(() => {
+      void yukle();
+    }, [yukle])
+  );
 
   async function engelDegistir() {
     if (!kisi || !benId) return;
-    setBekliyor("engel");
+    setBekliyor(true);
     setHata(undefined);
     const { error } = engelledim
       ? await supabase.from("engeller").delete().eq("engelleyen_id", benId).eq("engellenen_id", kisi.id)
       : await supabase
           .from("engeller")
           .upsert({ engelleyen_id: benId, engellenen_id: kisi.id }, { onConflict: "engelleyen_id,engellenen_id", ignoreDuplicates: true });
-    setBekliyor(null);
+    setBekliyor(false);
     if (error) return setHata(hataMesaji(error));
     setEngelledim(!engelledim);
   }
@@ -109,6 +111,23 @@ export default function KisiProfili() {
   if (kisi.id === benId) return <Redirect href="/profil" />;
 
   const ad = kisi.display_name || kisi.username || "Perdea üyesi";
+  if (engelledim) {
+    return (
+      <View style={{ flex: 1, backgroundColor: renk.krem }}>
+        <UstCubuk ustEtiket="Profil" baslik={`@${kisi.username}`} />
+        <View style={{ padding: bosluk.l, gap: bosluk.m }}>
+          <BosDurum ikon={Ban} baslik="Bu kişiyi engelledin" aciklama="Yazdıklarını görmezsin, birbirinize mesaj atamazsınız. Profilini yeniden görmek için engeli kaldır.">
+            <Dugme tur="cizgi" onPress={engelDegistir} bekliyor={bekliyor}>
+              Engeli kaldır
+            </Dugme>
+          </BosDurum>
+          <HataKutusu mesaj={hata} />
+        </View>
+      </View>
+    );
+  }
+
+  const listeyeGit = (tur: ListeTuru) => router.push({ pathname: "/liste", params: { kim: kisi.username, tur } });
   return (
     <View style={{ flex: 1, backgroundColor: renk.krem }}>
       <UstCubuk ustEtiket="Profil" baslik={`@${kisi.username}`} />
@@ -126,43 +145,54 @@ export default function KisiProfili() {
         </PerdeZemin>
 
         <View style={{ padding: bosluk.l, gap: bosluk.l }}>
-          {ortak > 0 ? (
-            <View style={s.ortak}>
-              <Sparkles size={18} color={renk.zumrutKoyu} />
-              <Text style={s.ortakYazi}>{ortak} ortak favoriniz var.</Text>
-            </View>
-          ) : null}
+          {benId ? <TanisDugmesi benId={benId} kisiId={kisi.id} ad={ad} durum={durum} degisti={setDurum} /> : null}
           <HataKutusu mesaj={hata} />
-          {engelledim ? (
-            <Metin renk={renk.yaziOrta} style={{ textAlign: "center" }}>
-              Bu kişiyi engelledin. Yazdıklarını görmezsin, birbirinize mesaj atamazsınız.
-            </Metin>
-          ) : (
-            <Dugme ikon={MessageCircle} onPress={mesajYaz} bekliyor={bekliyor === "mesaj"}>
-              Mesaj yaz
-            </Dugme>
-          )}
 
-          <Metin tur="altBaslik">Favori vitrini</Metin>
-          {ozet.favoriler.length ? (
-            <YapimIzgarasi satirlar={ozet.favoriler.map((id) => ({ id }))} afisler={afisler} />
+          {uyum || ortak.length ? (
+            <PerdeZemin style={s.ortak}>
+              {uyum ? <UyumHalkasi yuzde={uyum.uyum} boyut={116} /> : null}
+              <Text style={s.ortakBaslik}>{ortak.length ? `${ortak.length} ortak favoriniz var` : "Henüz ortak favoriniz yok"}</Text>
+              {ortak.length ? (
+                <View style={{ alignSelf: "stretch" }}>
+                  <YapimIzgarasi satirlar={ortak.slice(0, 6).map((id) => ({ id }))} afisler={afisler} />
+                </View>
+              ) : null}
+              {uyum?.puan_yakinligi != null ? (
+                <Text style={s.tarih}>
+                  İkinizin de puanladığı {uyum.ortak_puan} yapımda puanlarınız %{uyum.puan_yakinligi} yakın.
+                </Text>
+              ) : null}
+            </PerdeZemin>
+          ) : null}
+
+          <BolumBasligi
+            baslik="Favori vitrini"
+            link={ozet.favoriSayisi > ozet.vitrin.length ? `Tümü (${ozet.favoriSayisi})` : undefined}
+            onPress={() => listeyeGit("favori")}
+          />
+          {ozet.vitrin.length ? (
+            <YapimIzgarasi satirlar={ozet.vitrin.map((id) => ({ id }))} afisler={afisler} sutun={4} />
           ) : (
             <BosDurum ikon={Heart} baslik="Vitrini henüz boş" />
           )}
 
-          <Metin tur="altBaslik">Puanladıkları</Metin>
+          <BolumBasligi
+            baslik="Puanladıkları"
+            link={ozet.puanSayisi > ozet.puanlar.length ? `Tümü (${ozet.puanSayisi})` : undefined}
+            onPress={() => listeyeGit("puan")}
+          />
           {ozet.puanlar.length ? (
             <YapimIzgarasi satirlar={ozet.puanlar} afisler={afisler} />
           ) : (
-            <BosDurum ikon={ozet.favoriler.length ? Star : Film} baslik="Henüz puan vermemiş" />
+            <BosDurum ikon={Star} baslik="Henüz puan vermemiş" />
           )}
 
           <Kart style={{ gap: bosluk.m }}>
             <Dugme tur="cizgi" ikon={Flag} onPress={() => setBildir({ tur: "kullanici", id: kisi.id })}>
               Bu kişiyi bildir
             </Dugme>
-            <Dugme tur="cizgi" ikon={Ban} onPress={engelDegistir} bekliyor={bekliyor === "engel"}>
-              {engelledim ? "Engeli kaldır" : "Engelle"}
+            <Dugme tur="cizgi" ikon={Ban} onPress={engelDegistir} bekliyor={bekliyor}>
+              Engelle
             </Dugme>
           </Kart>
         </View>
@@ -177,15 +207,6 @@ const s = StyleSheet.create({
   ad: { fontFamily: yazi.baslik, fontSize: 30, color: "#fff", textAlign: "center" },
   bio: { fontFamily: yazi.govde, fontSize: 15, lineHeight: 21, color: "rgba(236,253,245,0.92)", textAlign: "center" },
   tarih: { fontFamily: yazi.govde, fontSize: 13, color: "rgba(236,253,245,0.75)" },
-  ortak: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: bosluk.s,
-    padding: bosluk.m,
-    borderRadius: 14,
-    backgroundColor: renk.zumrutSoluk,
-    borderWidth: 1,
-    borderColor: renk.zumrutAcik,
-  },
-  ortakYazi: { flex: 1, fontFamily: yazi.yariKalin, fontSize: 15, color: renk.perde800 },
+  ortak: { alignItems: "center", gap: bosluk.m, padding: bosluk.l, borderRadius: 20 },
+  ortakBaslik: { fontFamily: yazi.baslik, fontSize: 20, color: "#fff", textAlign: "center" },
 });

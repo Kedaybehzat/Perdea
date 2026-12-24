@@ -18,14 +18,23 @@ const SIRALAR = [
   ["kalabalik", "Kalabalık"],
 ] as const;
 
-export default function BaslikBolumu({ ust }: { ust: React.ReactElement }) {
+// acilacak verilirse form o başlıkla açık gelir; kapandi, bu isteğin tüketildiğini bildirir.
+export default function BaslikBolumu({
+  ust,
+  acilacak = "",
+  kapandi,
+}: {
+  ust: React.ReactElement;
+  acilacak?: string;
+  kapandi: () => void;
+}) {
   const [liste, setListe] = useState<Baslik[] | null>(null);
   const [sira, setSira] = useState<Sira>("gundem");
   const [ara, setAra] = useState("");
   const [aranan, setAranan] = useState("");
   const istekNo = useRef(0);
-  const [formAcik, setFormAcik] = useState(false);
-  const [baslik, setBaslik] = useState("");
+  const [formAcik, setFormAcik] = useState(Boolean(acilacak));
+  const [baslik, setBaslik] = useState(acilacak);
   const [entry, setEntry] = useState("");
   const [hata, setHata] = useState<string>();
   const [bekliyor, setBekliyor] = useState(false);
@@ -52,6 +61,11 @@ export default function BaslikBolumu({ ust }: { ust: React.ReactElement }) {
     }, [yukle])
   );
 
+  function formuKapat() {
+    setFormAcik(false);
+    if (acilacak) kapandi();
+  }
+
   async function ac() {
     const ad = baslik.trim().replace(/\s+/g, " ");
     const metin = entry.trim();
@@ -64,7 +78,7 @@ export default function BaslikBolumu({ ust }: { ust: React.ReactElement }) {
     if (error || !data) return setHata(hataMesaji(error));
     setBaslik("");
     setEntry("");
-    setFormAcik(false);
+    formuKapat();
     router.push({ pathname: "/baslik/[slug]", params: { slug: String(data) } });
   }
 
@@ -104,7 +118,7 @@ export default function BaslikBolumu({ ust }: { ust: React.ReactElement }) {
                 />
                 <HataKutusu mesaj={hata} />
                 <View style={{ flexDirection: "row", gap: bosluk.m }}>
-                  <Dugme tur="cizgi" onPress={() => setFormAcik(false)} style={{ flex: 1 }}>
+                  <Dugme tur="cizgi" onPress={formuKapat} style={{ flex: 1 }}>
                     Vazgeç
                   </Dugme>
                   <Dugme onPress={ac} bekliyor={bekliyor} style={{ flex: 1.4 }}>

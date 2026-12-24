@@ -1,6 +1,6 @@
 # Durum — ne bitti, ne kaldı
 
-Son güncelleme: 2026-11-16. **İş bitince bu dosyayı güncelle.**
+Son güncelleme: 2026-12-24. **İş bitince bu dosyayı güncelle.**
 
 ## ✅ Proje artık `~/dev/perdea2`'de
 Eski `~/Desktop/projects/perdea2` iCloud sync tuzağı yüzünden taşındı (`tuzaklar.md`). Yeni Supabase projesiyle (`yownpangnyenjsozrguw.supabase.co`) aktif, dev sorunsuz, tüm sayfalar (`/`, `/kesfet`, `/vizyon`, `/baslik`, `/sohbet`, `/oyun`, `/profil`, `/eslesme`) 200 dönüyor. Eski Desktop klasörü dokunulmadan duruyor — yeni konum çalışırken sil.
@@ -51,6 +51,7 @@ Eski `~/Desktop/projects/perdea2` iCloud sync tuzağı yüzünden taşındı (`t
   - Afiş kartlarındaki siyah şerit düzeltildi (`tuzaklar.md`).
   - **DB:** `docs/migrations/2026-11-16_moderasyon_dosya.sql` (beşinci dosya). Yayın adımları: kökteki `YAYIN.md`.
 - **8. tur (24 Ara) — mobil eksikler:** başka üyelerin profili, Vizyon, profilde puanlananlar, başlık arama/sıralama, cosplay şehir/geçmiş süzgeci, salon ve buluşma bildirme, oyun kapasitesi; Android'de klavye düzeltmesi. Dizi favorilerindeki yanlış afiş web + mobilde düzeldi. → `gorevler/mobil.md`
+- **9. tur (24 Ara) — site eksikleri:** yapım sayfası `/yapim/film-603`, izleme listesi, tam favori/puan listeleri, seçilebilir vitrin, Keşfet süzgeçleri, akışta sayfalama, profilde beğen/engelle/bildir, web'de fotoğraf yükleme, giriş sonrası geri dönüş, `error.tsx`, robots ve sitemap. Next 16.5.3. **DB:** `docs/migrations/2026-12-24_yapim_liste_eslesme.sql` (son dosya). → `gorevler/yapim-liste-eslesme.md`. Mobil karşılıkları ayrı dalda.
 - Eski kullanılmayan bileşenler (`KarsilamaKarti`, `Sayac`, `YakindaSayfasi`) silindi.
 
 ## Kalan işler (sıralı)
@@ -67,7 +68,7 @@ Eski `~/Desktop/projects/perdea2` iCloud sync tuzağı yüzünden taşındı (`t
 ### Küçük işler
 7. [ ] **TMDB API key** — `.env.local`'da zaten var (`a95b...`). Vizyon/Keşfet çalışıyor.
 8. [x] **Topluluk gerçek içerik** — BİTTİ (gonderiler + beğeni).
-9. [x] **Avatar yükleme** — mobilde Storage `avatarlar` kovası (11d).
+9. [x] **Avatar yükleme** — web ve mobilde Storage `avatarlar` kovası (11d).
 10. [x] **Canlı öncesi:** "Confirm email" akışı uyarlandı → Supabase'de açmak ve SMTP bağlamak kaldı: `YAYIN.md`.
 
 ## Sonra
@@ -75,4 +76,4 @@ Eski `~/Desktop/projects/perdea2` iCloud sync tuzağı yüzünden taşındı (`t
 
 ## Notlar
 - Repo canlıda `Kedaybehzat/Perdea.git` (perdea2 değil).
-- `movie_id integer` TMDB id'si; favori/rating tabloları tek sütun tuttuğu için şimdilik film/dizi karışık.
+- `movie_id integer` TMDB id'si; favori/rating tabloları tek sütun tuttuğu için dizi id'leri EKSİ sayıyla tutulur (film 603, dizi -1399).

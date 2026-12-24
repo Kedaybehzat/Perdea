@@ -39,11 +39,12 @@ ai_docs/
 | Giriş zorunlu sayfa koruma | `core/durum.md` + `gorevler/route-koruma.md` |
 | Boş nav sayfaları (keşfet/eşleş/topluluk/vizyon) | `core/durum.md` + `gorevler/nav-sayfalari.md` |
 | Favori ekleme / puan verme | `core/durum.md` + `gorevler/favori-puan.md` + `core/sema.md` |
-| Eşleşme algoritması | `core/durum.md` + `gorevler/eslesme.md` + `core/sema.md` |
+| Eşleşme algoritması | `core/durum.md` + `gorevler/yapim-liste-eslesme.md` + `core/sema.md` |
 | Sohbet / başlık + entry / akış | `core/durum.md` + `gorevler/sohbet-baslik-akis.md` |
 | Mobil uygulama (Expo, `mobil/`) | `core/durum.md` + `gorevler/mobil.md` + `mobil/README.md` |
 | Sohbet medyası / bildirim / KVKK / hesap silme | `core/durum.md` + `gorevler/medya-bildirim-kvkk.md` |
 | Salon puanı / cosplay buluşması / Ben Kimim? odaları | `core/durum.md` + `gorevler/salon-cosplay-oyun.md` |
+| Yapım sayfası / izleme listesi / Keşfet süzgeçleri / profil listeleri / engelleme | `core/durum.md` + `gorevler/yapim-liste-eslesme.md` |
 | Yeni sayfa tasarlama (görsel dil) | `gorevler/salon-cosplay-oyun.md` → "Tasarım dili" + `app/globals.css` |
 | Yeni kod / yapıyı öğrenme | `core/mimari.md` |
 | Bir şey patladı / garip hata | `core/tuzaklar.md` |

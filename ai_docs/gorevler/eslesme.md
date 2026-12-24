@@ -1,6 +1,8 @@
 # Görev: Eşleşme algoritması (Perdea'nın kalbi)
 
-**Durum:** Henüz yok. Projenin ASIL fark yaratan özelliği. Favori+puan bitmeden başlanamaz (veri lazım).
+**Durum:** BİTTİ, hesap artık veritabanında → `yapim-liste-eslesme.md`. Aşağısı eski plan.
+
+**Eski durum:** Henüz yok. Projenin ASIL fark yaratan özelliği. Favori+puan bitmeden başlanamaz (veri lazım).
 **Önce:** `core/durum.md` + `core/sema.md` + `gorevler/favori-puan.md` (veri oradan gelir).
 **ÖN KOŞUL:** `favori-puan.md` bitmiş, kullanıcıların `favorites`/`ratings` verisi dolmuş olmalı.
 

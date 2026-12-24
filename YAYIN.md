@@ -12,6 +12,9 @@ Dosyaları **bu sırayla** çalıştır. Hepsi tekrar çalıştırılabilir; ön
 4. `docs/migrations/2026-11-11c_medya_bildirim_kvkk.sql`
 5. `docs/migrations/2026-11-11d_mobil_push_avatar.sql`
 6. `docs/migrations/2026-11-16_moderasyon_dosya.sql`
+7. `docs/migrations/2026-12-24_yapim_liste_eslesme.sql`
+
+3. dosyayı sonradan yeniden çalıştırırsan ardından 7. dosyayı da çalıştır; 7. dosya onun iki tanımını yeniliyor.
 
 Sonra **kendini yönetici yap** (e-postanı yaz):
 

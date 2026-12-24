@@ -58,3 +58,10 @@ Supabase 22+ istiyor. Çalışıyor ama uyarı veriyor. Canlı öncesi 22'ye ç�
 
 ## Şema
 Tek sefer basıldı. Tekrar `create table` → "already exists". Değişiklik `alter table` ile.
+
+## İşlem sonrası sayfa eski kalıyor (Next 16.2.6)
+`loading.tsx` olan bölümlerde (`/profil`, `/eslesme`...) server action başarılı döndüğü hâlde ekran bazen yenilenmiyordu
+(yerel denemede tıklamaların kabaca üçte biri). `loading.tsx` silinince ya da Next 16.5.3'te 84 denemede hiç olmadı. Next'i 16.2.x'e geri alma.
+
+## Üst menü eski kalıyor
+Header layout'ta durur. Ad, fotoğraf gibi menüde görünen bir şey değişince `revalidatePath("/", "layout")` gerekir.

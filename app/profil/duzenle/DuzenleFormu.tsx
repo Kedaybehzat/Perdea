@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { profilGuncelle } from "../actions";
+import FotografAlani from "./FotografAlani";
 
 type Baslangic = {
   display_name: string;
@@ -11,11 +12,13 @@ type Baslangic = {
 };
 
 type Props = {
+  benId: string;
+  kullaniciAdi: string;
   baslangic: Baslangic;
   hata?: string;
 };
 
-export default function DuzenleFormu({ baslangic, hata }: Props) {
+export default function DuzenleFormu({ benId, kullaniciAdi, baslangic, hata }: Props) {
   const [bio, setBio] = useState(baslangic.bio);
 
   return (
@@ -28,6 +31,8 @@ export default function DuzenleFormu({ baslangic, hata }: Props) {
           {hata}
         </div>
       )}
+
+      <FotografAlani benId={benId} ad={baslangic.display_name || kullaniciAdi} baslangic={baslangic.avatar_url} />
 
       <div>
         <label htmlFor="display_name" className="block text-sm font-medium text-stone-700 mb-1.5">
@@ -64,23 +69,6 @@ export default function DuzenleFormu({ baslangic, hata }: Props) {
         <p className="mt-1 text-xs text-stone-500 flex justify-between">
           <span>Kısa bir tanıtım — ne izlemeyi seversin?</span>
           <span>{bio.length}/240</span>
-        </p>
-      </div>
-
-      <div>
-        <label htmlFor="avatar_url" className="block text-sm font-medium text-stone-700 mb-1.5">
-          Avatar bağlantısı
-        </label>
-        <input
-          id="avatar_url"
-          name="avatar_url"
-          type="url"
-          defaultValue={baslangic.avatar_url}
-          placeholder="https://..."
-          className="w-full px-4 py-2.5 border border-stone-300 rounded-lg focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-        />
-        <p className="mt-1 text-xs text-stone-500">
-          Şimdilik dış bir görsel bağlantısı (ör. imgur). Yükleme ileride.
         </p>
       </div>
 

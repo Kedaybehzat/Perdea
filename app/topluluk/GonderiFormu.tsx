@@ -6,11 +6,20 @@ import { gonderiYazAction, type FormDurumu } from "./actions";
 
 const ilk: FormDurumu = {};
 
-export default function GonderiFormu() {
+type Gonder = (onceki: FormDurumu, fd: FormData) => Promise<FormDurumu>;
+
+// gonder: yapım sayfası kendi action'ını verir (gönderi o yapıma bağlanır).
+export default function GonderiFormu({
+  gonder = gonderiYazAction,
+  ipucu = "Ne izledin, ne düşünüyorsun?",
+}: {
+  gonder?: Gonder;
+  ipucu?: string;
+}) {
   const [metin, setMetin] = useState("");
   // Başarılıysa alanı boşalt; hata varsa yazılan kalsın.
   const [durum, action, bekliyor] = useActionState(async (onceki: FormDurumu, fd: FormData) => {
-    const sonuc = await gonderiYazAction(onceki, fd);
+    const sonuc = await gonder(onceki, fd);
     if (sonuc.tamam) setMetin("");
     return sonuc;
   }, ilk);
@@ -29,7 +38,7 @@ export default function GonderiFormu() {
         rows={3}
         value={metin}
         onChange={(e) => setMetin(e.target.value)}
-        placeholder="Ne izledin, ne düşünüyorsun?"
+        placeholder={ipucu}
         className="alan resize-none"
       />
       <div className="flex items-center justify-between gap-3">
@@ -40,7 +49,7 @@ export default function GonderiFormu() {
           {bekliyor ? "Paylaşılıyor…" : "Paylaş"}
         </button>
       </div>
-      {durum.hata && <FormMesaji hata={durum.hata} />}
+      <FormMesaji hata={durum.hata} tamam={durum.tamam} />
     </form>
   );
 }

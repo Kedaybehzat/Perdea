@@ -1,6 +1,7 @@
 // Puan (rating) DB işlemleri. 1-10 arası, aynı film için upsert.
 
 import { createClient } from "@/lib/supabase/server";
+import { hataMesaji } from "@/lib/hata";
 
 export async function kullaniciPuani(movieId: number): Promise<number | null> {
   const supabase = await createClient();
@@ -33,7 +34,7 @@ export async function puanVer(movieId: number, score: number): Promise<{ hata?: 
       },
       { onConflict: "user_id,movie_id" }
     );
-  if (error) return { hata: error.message };
+  if (error) return { hata: hataMesaji(error) };
   return {};
 }
 
@@ -46,7 +47,7 @@ export async function puaniSil(movieId: number): Promise<{ hata?: string }> {
     .delete()
     .eq("user_id", user.id)
     .eq("movie_id", movieId);
-  if (error) return { hata: error.message };
+  if (error) return { hata: hataMesaji(error) };
   return {};
 }
 

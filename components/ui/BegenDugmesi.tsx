@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
+import { girisAdresi } from "@/lib/yonlendir";
 
 // Beğen/geri al. İyimser günceller; hata olursa geri alır.
 export default function BegenDugmesi({
@@ -17,12 +18,13 @@ export default function BegenDugmesi({
   degistir: (begen: boolean) => Promise<{ hata?: string }>;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [durum, setDurum] = useState({ begenildi, sayi });
   const [bekliyor, baslat] = useTransition();
 
   function tikla() {
     if (!girisli) {
-      router.push("/giris");
+      router.push(girisAdresi(pathname));
       return;
     }
     const onceki = durum;

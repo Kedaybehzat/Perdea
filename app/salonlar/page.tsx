@@ -60,7 +60,7 @@ export default async function SalonlarSayfasi({ searchParams }: Props) {
               Salon ekle
             </a>
           ) : (
-            <Link href="/giris" className="dugme-cizgi">
+            <Link href="/giris?sonra=/salonlar" className="dugme-cizgi">
               Puanlamak için giriş yap
             </Link>
           )}
@@ -143,7 +143,7 @@ export default async function SalonlarSayfasi({ searchParams }: Props) {
                 Salon ekle
               </a>
             ) : (
-              <Link href="/giris" className="dugme">
+              <Link href="/giris?sonra=/salonlar" className="dugme">
                 Giriş yap
               </Link>
             )}

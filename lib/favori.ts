@@ -2,6 +2,7 @@
 // RLS: select herkese açık; insert/delete sadece auth.uid() = user_id ile.
 
 import { createClient } from "@/lib/supabase/server";
+import { hataMesaji } from "@/lib/hata";
 
 export type FavoriDurum = { ekli: boolean; girisli: boolean };
 
@@ -25,7 +26,7 @@ export async function favoriEkle(movieId: number): Promise<{ hata?: string }> {
   const { error } = await supabase
     .from("favorites")
     .insert({ user_id: user.id, movie_id: movieId });
-  if (error && error.code !== "23505") return { hata: error.message };
+  if (error && error.code !== "23505") return { hata: hataMesaji(error) };
   return {};
 }
 
@@ -38,7 +39,7 @@ export async function favoriSil(movieId: number): Promise<{ hata?: string }> {
     .delete()
     .eq("user_id", user.id)
     .eq("movie_id", movieId);
-  if (error) return { hata: error.message };
+  if (error) return { hata: hataMesaji(error) };
   return {};
 }
 

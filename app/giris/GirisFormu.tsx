@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react'
 import { girisYap } from './actions'
 
-export default function GirisFormu({ hata }: { hata?: string }) {
+export default function GirisFormu({ hata, sonra }: { hata?: string; sonra: string }) {
   const [sifreGorunur, setSifreGorunur] = useState(false)
 
   return (
@@ -24,10 +24,13 @@ export default function GirisFormu({ hata }: { hata?: string }) {
       )}
 
       <form action={girisYap} className="flex flex-col gap-5">
+        <input type="hidden" name="sonra" value={sonra} />
         {/* E-posta */}
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-semibold text-stone-800">E-posta</label>
+          <label htmlFor="email" className="text-sm font-semibold text-stone-800">E-posta</label>
           <input
+            id="email"
+            autoComplete="email"
             type="email"
             name="email"
             placeholder="ornek@mail.com"
@@ -39,13 +42,15 @@ export default function GirisFormu({ hata }: { hata?: string }) {
         {/* Parola */}
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between">
-            <label className="text-sm font-semibold text-stone-800">Parola</label>
+            <label htmlFor="password" className="text-sm font-semibold text-stone-800">Parola</label>
             <Link href="/sifremi-unuttum" className="text-sm text-emerald-700 hover:underline">
               Şifremi unuttum
             </Link>
           </div>
           <div className="relative">
             <input
+              id="password"
+              autoComplete="current-password"
               type={sifreGorunur ? 'text' : 'password'}
               name="password"
               placeholder="Şifreni gir"

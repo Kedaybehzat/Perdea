@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import { guvenliYol } from "@/lib/yonlendir"
 import { emailDogrula, sifreDogrula} from "@/lib/validation"
 
 export async function girisYap(formData: FormData) {
@@ -10,6 +11,9 @@ export async function girisYap(formData: FormData) {
   // 1. formdan email ve password'ü çek (username YOK)
   const email = formData.get('email') as string
   const password = formData.get('password') as string
+  const sonra = guvenliYol(formData.get('sonra'))
+  const hataylaDon = (mesaj: string): never =>
+    redirect(`/giris?hata=${encodeURIComponent(mesaj)}${sonra !== '/' ? `&sonra=${encodeURIComponent(sonra)}` : ''}`)
 
   // 2. DOĞRULAMA: emailDogrula ?? sifreDogrula  (?? zinciriyle, kayıttaki gibi)
   //    hata varsa → redirect('/giris?hata=' + encodeURIComponent(hata))
@@ -18,7 +22,7 @@ export async function girisYap(formData: FormData) {
   sifreDogrula(password)
 
   if(hata){
-    redirect('/giris?hata=' + encodeURIComponent(hata))
+    hataylaDon(hata)
   }
 
   // 3. giriş yap
@@ -30,9 +34,9 @@ export async function girisYap(formData: FormData) {
       : /rate limit|too many/i.test(error.message)
         ? 'Çok fazla deneme yaptın. Birkaç dakika bekle.'
         : 'Giriş yapılamadı. Biraz sonra yeniden dene.'
-    redirect('/giris?hata=' + encodeURIComponent(mesaj))
+    hataylaDon(mesaj)
   }
 
-  // 4. başarılıysa anasayfaya
-  redirect('/')
+  // 4. başarılıysa geldiği sayfaya (yoksa anasayfaya)
+  redirect(sonra)
 }

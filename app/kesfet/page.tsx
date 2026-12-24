@@ -1,33 +1,33 @@
 import Link from "next/link";
-import { Search, Film, Tv, Sparkles, SearchX } from "lucide-react";
+import { Search, Film, Tv, Sparkles, SearchX, Swords } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { trendYapimlar, yapimAra, posterUrl, tmdbHazirMi } from "@/lib/tmdb";
+import { kesfetSayfasi, posterUrl, tmdbHazirMi } from "@/lib/tmdb";
+import { kesfetAdresi, secimOku, suzgecVarMi, type KesfetTuru } from "@/lib/kesfet-secimi";
 import PerdeBandi from "@/components/ui/PerdeBandi";
 import BosDurum from "@/components/ui/BosDurum";
+import Sayfalama from "@/components/ui/Sayfalama";
+import { girisAdresi } from "@/lib/yonlendir";
+import Suzgecler from "./Suzgecler";
 import YapimKart from "./YapimKart";
 
 export const metadata = {
   title: "Keşfet — Perdea",
-  description: "Haftanın öne çıkan filmleri ve dizileri. Favoriye ekle, puan ver.",
+  description: "Film, dizi ve animeleri türüne, yılına, puanına göre bul. Favoriye ekle, puan ver.",
 };
 
-type Tur = "film" | "dizi" | "hepsi";
 type Props = {
-  searchParams: Promise<{ q?: string; tur?: Tur }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export default async function KesfetSayfasi({ searchParams }: Props) {
-  const { q, tur } = await searchParams;
-  const sorgu = (q ?? "").trim();
-  const seciliTur: Tur = tur === "film" || tur === "dizi" ? tur : "hepsi";
+  const secim = secimOku(await searchParams);
+  const { sorgu, tur: seciliTur } = secim;
 
   if (!tmdbHazirMi()) {
     return <TmdbKurulumu />;
   }
 
-  const yapimlar = sorgu
-    ? (await yapimAra(sorgu)).filter((y) => (seciliTur === "hepsi" ? true : y.tur === seciliTur))
-    : await trendYapimlar(seciliTur);
+  const { yapimlar, toplamSayfa } = await kesfetSayfasi(secim);
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -54,13 +54,8 @@ export default async function KesfetSayfasi({ searchParams }: Props) {
     }
   }
 
-  const turBaglantisi = (t: Tur) => {
-    const p = new URLSearchParams();
-    if (sorgu) p.set("q", sorgu);
-    if (t !== "hepsi") p.set("tur", t);
-    const s = p.toString();
-    return s ? `/kesfet?${s}` : "/kesfet";
-  };
+  const turBaglantisi = (tur: KesfetTuru) => kesfetAdresi(secim, { tur });
+  const suzgecli = suzgecVarMi(secim);
 
   return (
     <main className="bg-stone-50 min-h-screen">
@@ -91,7 +86,7 @@ export default async function KesfetSayfasi({ searchParams }: Props) {
 
       <div className="max-w-6xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between gap-4 flex-wrap mb-6">
-          <nav className="inline-flex p-1 bg-stone-200/70 rounded-xl" aria-label="Tür">
+          <nav className="inline-flex max-w-full overflow-x-auto kaydirma-gizli p-1 bg-stone-200/70 rounded-xl" aria-label="Tür">
             <TurSekmesi href={turBaglantisi("hepsi")} aktif={seciliTur === "hepsi"} icon={<Sparkles className="w-4 h-4" />}>
               Hepsi
             </TurSekmesi>
@@ -101,19 +96,20 @@ export default async function KesfetSayfasi({ searchParams }: Props) {
             <TurSekmesi href={turBaglantisi("dizi")} aktif={seciliTur === "dizi"} icon={<Tv className="w-4 h-4" />}>
               Dizi
             </TurSekmesi>
+            <TurSekmesi href={turBaglantisi("anime")} aktif={seciliTur === "anime"} icon={<Swords className="w-4 h-4" />}>
+              Anime
+            </TurSekmesi>
           </nav>
-          <p className="text-sm text-stone-500">
-            {sorgu ? (
-              <>
-                <strong className="text-stone-900">“{sorgu}”</strong> için {yapimlar.length} sonuç ·{" "}
-                <Link href="/kesfet" className="underline underline-offset-4 hover:text-stone-900">
-                  aramayı temizle
-                </Link>
-              </>
-            ) : (
-              "Haftanın öne çıkanları"
-            )}
-          </p>
+          {sorgu ? (
+            <p className="text-sm text-stone-500">
+              <strong className="text-stone-900">“{sorgu}”</strong> için sonuçlar ·{" "}
+              <Link href="/kesfet" className="underline underline-offset-4 hover:text-stone-900">
+                aramayı temizle
+              </Link>
+            </p>
+          ) : (
+            <Suzgecler secim={secim} buYil={new Date().getFullYear()} />
+          )}
         </div>
 
         {!user && (
@@ -122,7 +118,7 @@ export default async function KesfetSayfasi({ searchParams }: Props) {
               Favorilerin ve puanların kaydolsun diye önce giriş yap.
             </span>
             <span className="flex gap-2">
-              <Link href="/giris" className="dugme-cizgi py-2!">Giriş yap</Link>
+              <Link href={girisAdresi(kesfetAdresi(secim))} className="dugme-cizgi py-2!">Giriş yap</Link>
               <Link href="/kayit" className="dugme py-2!">Kayıt ol</Link>
             </span>
           </div>
@@ -131,14 +127,16 @@ export default async function KesfetSayfasi({ searchParams }: Props) {
         {yapimlar.length === 0 ? (
           <BosDurum
             icon={SearchX}
-            baslik={sorgu ? "Bunu bulamadık" : "Liste şu an gelmedi"}
+            baslik={sorgu ? "Bunu bulamadık" : suzgecli ? "Bu seçime uyan yapım yok" : "Liste şu an gelmedi"}
             aciklama={
               sorgu
                 ? `“${sorgu}” için sonuç yok. Özgün adıyla ya da daha kısa yazarak dene.`
-                : "Film verisi şu an alınamadı. Bir dakika sonra sayfayı yenile."
+                : suzgecli
+                  ? "Yılı ya da türü değiştirip yeniden bak."
+                  : "Film verisi şu an alınamadı. Bir dakika sonra sayfayı yenile."
             }
           >
-            {sorgu && <Link href="/kesfet" className="dugme">Öne çıkanlara dön</Link>}
+            {(sorgu || suzgecli) && <Link href="/kesfet" className="dugme">Öne çıkanlara dön</Link>}
           </BosDurum>
         ) : (
           <div className="sirali grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-5 gap-y-8">
@@ -154,6 +152,12 @@ export default async function KesfetSayfasi({ searchParams }: Props) {
             ))}
           </div>
         )}
+
+        <Sayfalama
+          sayfa={secim.sayfa}
+          toplam={Math.max(toplamSayfa, 1)}
+          adres={(sayfa) => kesfetAdresi(secim, { sayfa })}
+        />
 
         <p className="text-center text-xs text-stone-400 mt-12">
           Film verileri TMDB tarafından sağlanır.
@@ -178,7 +182,7 @@ function TurSekmesi({
     <Link
       href={href}
       aria-current={aktif ? "page" : undefined}
-      className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+      className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
         aktif ? "bg-white text-emerald-800 shadow-sm" : "text-stone-600 hover:text-stone-900"
       }`}
     >

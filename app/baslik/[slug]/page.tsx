@@ -2,8 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { baslikGetir, begendigimEntryler, entryleriGetir } from "@/lib/baslik";
+import { baslikGetir, begendigimEntryler, ENTRY_BOYU, entryleriGetir } from "@/lib/baslik";
 import { goreceli, tarihUzun } from "@/lib/zaman";
+import { sayfaOku } from "@/lib/sayfa";
+import { girisAdresi } from "@/lib/yonlendir";
+import Sayfalama from "@/components/ui/Sayfalama";
 import Avatar from "@/components/ui/Avatar";
 import BegenDugmesi from "@/components/ui/BegenDugmesi";
 import BildirFormu from "@/components/ui/BildirFormu";
@@ -12,7 +15,7 @@ import { entryBegenAction, entrySikayetAction, entrySilAction } from "../actions
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ sirala?: string }>;
+  searchParams: Promise<{ sirala?: string; sayfa?: string }>;
 };
 
 export async function generateMetadata({ params }: Props) {
@@ -26,7 +29,8 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function BaslikSayfasi({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { sirala } = await searchParams;
+  const { sirala, sayfa: sayfaMetni } = await searchParams;
+  const sayfa = sayfaOku(sayfaMetni);
   const sira = sirala === "yeni" || sirala === "begeni" ? sirala : "eski";
 
   const baslik = await baslikGetir(decodeURIComponent(slug));
@@ -35,7 +39,7 @@ export default async function BaslikSayfasi({ params, searchParams }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  const entryler = await entryleriGetir(baslik.id, sira);
+  const entryler = await entryleriGetir(baslik.id, sira, sayfa);
   const begendiklerim = await begendigimEntryler(entryler.map((e) => e.id));
 
   return (
@@ -133,13 +137,24 @@ export default async function BaslikSayfasi({ params, searchParams }: Props) {
           </p>
         )}
 
+        <Sayfalama
+          sayfa={sayfa}
+          toplam={Math.max(1, Math.ceil(baslik.entry_sayisi / ENTRY_BOYU))}
+          adres={(n) => {
+            const p = new URLSearchParams();
+            if (sira !== "eski") p.set("sirala", sira);
+            if (n > 1) p.set("sayfa", String(n));
+            return `/baslik/${baslik.slug}${p.size ? `?${p}` : ""}`;
+          }}
+        />
+
         <section className="mt-8 bg-white border border-stone-200 rounded-3xl p-5 sm:p-6">
           <h2 className="text-2xl font-bold text-stone-900 mb-4">Sen ne dersin?</h2>
           {user ? (
             <EntryFormu baslikId={baslik.id} slug={baslik.slug} />
           ) : (
             <div className="flex gap-2 flex-wrap">
-              <Link href="/giris" className="dugme">Yazmak için giriş yap</Link>
+              <Link href={girisAdresi(`/baslik/${baslik.slug}`)} className="dugme">Yazmak için giriş yap</Link>
               <Link href="/kayit" className="dugme-cizgi">Kayıt ol</Link>
             </div>
           )}

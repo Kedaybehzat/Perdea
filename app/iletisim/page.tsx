@@ -44,9 +44,6 @@ export default function IletisimPage() {
           />
         </div>
 
-        <p className="text-sm text-stone-400 mt-10 text-center">
-          Linklerin bir kısmı placeholder — canlıya çıkınca güncellenecek.
-        </p>
       </div>
     </main>
   );

@@ -67,7 +67,7 @@ export default async function SalonDetaySayfasi({ params }: Props) {
                         <div className="flex items-baseline justify-between text-sm mb-1">
                           <span className="text-emerald-100/80">{o.etiket}</span>
                           <span className="font-semibold tabular-nums">
-                            {v !== null ? v.toFixed(1) : "—"}
+                            {v !== null ? v.toFixed(1).replace(".", ",") : "—"}
                           </span>
                         </div>
                         <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
@@ -103,7 +103,7 @@ export default async function SalonDetaySayfasi({ params }: Props) {
                       className="font-display font-bold text-6xl leading-none tabular-nums text-stone-50"
                       style={{ fontVariationSettings: '"opsz" 144' }}
                     >
-                      {salon.genel !== null ? salon.genel.toFixed(1) : "—"}
+                      {salon.genel !== null ? salon.genel.toFixed(1).replace(".", ",") : "—"}
                     </p>
                     <Yildizlar puan={salon.genel} className="mt-2" />
                     <p className="text-xs text-emerald-100/70 mt-1">
@@ -147,7 +147,7 @@ export default async function SalonDetaySayfasi({ params }: Props) {
                           </div>
                           <div className="text-right">
                             <Yildizlar puan={ort} boyut="sm" />
-                            <p className="text-xs text-stone-500 mt-0.5 tabular-nums">{ort.toFixed(1)}</p>
+                            <p className="text-xs text-stone-500 mt-0.5 tabular-nums">{ort.toFixed(1).replace(".", ",")}</p>
                           </div>
                         </div>
                         {y.yorum && (
@@ -184,7 +184,7 @@ export default async function SalonDetaySayfasi({ params }: Props) {
               ) : (
                 <div className="text-center py-4">
                   <p className="text-stone-600 mb-4">Puan vermek için giriş yapmalısın.</p>
-                  <Link href="/giris" className="dugme w-full">
+                  <Link href={`/giris?sonra=/salonlar/${id}`} className="dugme w-full">
                     Giriş yap
                   </Link>
                 </div>

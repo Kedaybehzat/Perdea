@@ -3,6 +3,8 @@
 import { sifreDogrula, sifreEslesmeDogrula } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
 import { dosyalarimiSil } from "@/lib/hesap-dosyalari";
+import { hataMesaji } from "@/lib/hata";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 export async function profilGuncelle(formData: FormData) {
@@ -25,15 +27,24 @@ export async function profilGuncelle(formData: FormData) {
     );
   }
 
+  const { data: onceki } = await supabase.from("users").select("avatar_url").eq("id", user.id).maybeSingle();
+
   const { error } = await supabase
     .from("users")
     .update({ display_name, bio, avatar_url })
     .eq("id", user.id);
 
   if (error) {
-    redirect("/profil/duzenle?hata=" + encodeURIComponent(error.message));
+    redirect("/profil/duzenle?hata=" + encodeURIComponent(hataMesaji(error, "Kaydedilemedi. Biraz sonra yeniden dene.")));
   }
 
+  // Değişen eski fotoğraf depoda kalmasın (yalnızca kendi klasörümdeki; RLS de bunu denetler).
+  const eskiYol = onceki?.avatar_url?.split("/storage/v1/object/public/avatarlar/")[1];
+  if (eskiYol?.startsWith(`${user.id}/`) && onceki?.avatar_url !== avatar_url) {
+    await supabase.storage.from("avatarlar").remove([eskiYol]);
+  }
+
+  revalidatePath("/", "layout"); // üst menüdeki ad ve fotoğraf layout'ta durur
   redirect("/profil");
 }
 
@@ -54,6 +65,7 @@ export async function hesabiSil(_onceki: { hata?: string }, formData: FormData):
     return { hata: "Hesap silinemedi. Biraz sonra yeniden dene ya da bize yaz." };
   }
   await supabase.auth.signOut();
+  revalidatePath("/", "layout");
   redirect("/?hesap=silindi");
 }
 

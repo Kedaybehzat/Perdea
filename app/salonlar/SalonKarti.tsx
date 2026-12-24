@@ -26,7 +26,7 @@ export default function SalonKarti({ salon }: { salon: SalonOzet }) {
               className="font-display font-bold text-4xl leading-none text-stone-900 tabular-nums"
               style={{ fontVariationSettings: '"opsz" 144' }}
             >
-              {salon.genel !== null ? salon.genel.toFixed(1) : "—"}
+              {salon.genel !== null ? salon.genel.toFixed(1).replace(".", ",") : "—"}
             </p>
           </div>
         }

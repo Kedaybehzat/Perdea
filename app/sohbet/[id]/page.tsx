@@ -32,7 +32,7 @@ export default async function SohbetDetay({
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect(`/giris?sonra=/sohbet/${id}`);
 
   // Önce okundu say ki listede ve üst menüde sayı doğru çıksın.
   await sohbetOkundu(id);

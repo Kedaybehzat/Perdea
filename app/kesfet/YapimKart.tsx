@@ -1,11 +1,14 @@
 'use client'
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { Heart, Star } from "lucide-react";
 import { favoriDegistir, puanKaydet, puanTemizle } from "./actions";
 import type { TmdbYapim } from "@/lib/tmdb";
 import AfisYok from "@/components/ui/AfisYok";
+import { yapimYolu } from "@/lib/yapim-yolu";
+import { girisAdresi } from "@/lib/yonlendir";
 
 type Props = {
   yapim: TmdbYapim;
@@ -23,6 +26,7 @@ export default function YapimKart({
   girisli,
 }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const [favori, setFavori] = useState(favoriBaslangic);
   const [puan, setPuan] = useState<number | null>(puanBaslangic);
   const [puanAcik, setPuanAcik] = useState(false);
@@ -30,7 +34,7 @@ export default function YapimKart({
 
   function kalpTikla() {
     if (!girisli) {
-      router.push("/giris");
+      router.push(girisAdresi(pathname));
       return;
     }
     const yeni = !favori;
@@ -43,7 +47,7 @@ export default function YapimKart({
 
   function puanaBas(deger: number) {
     if (!girisli) {
-      router.push("/giris");
+      router.push(girisAdresi(pathname));
       return;
     }
     const oncekiPuan = puan;
@@ -68,22 +72,20 @@ export default function YapimKart({
   return (
     <article className="group relative">
       <div className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
-        {posterUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={posterUrl}
-            alt={yapim.baslik}
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <AfisYok baslik={yapim.baslik} />
-        )}
+        {/* Afişin tamamı yapım sayfasına gider; kalp düğmesi üstünde kalır. */}
+        <Link href={yapimYolu(yapim.id)} prefetch={false} tabIndex={-1} aria-hidden className="block w-full h-full">
+          {posterUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={posterUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
+          ) : (
+            <AfisYok baslik={yapim.baslik} />
+          )}
+        </Link>
 
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
-        <span className="absolute bottom-2 left-2.5 flex items-center gap-1 text-xs font-semibold text-white">
+        <span className="pointer-events-none absolute bottom-2 left-2.5 flex items-center gap-1 text-xs font-semibold text-white">
           <Star className="w-3.5 h-3.5 fill-altin text-altin" />
-          {yapim.tmdbPuani ? yapim.tmdbPuani.toFixed(1) : "—"}
+          {yapim.tmdbPuani ? yapim.tmdbPuani.toFixed(1).replace(".", ",") : "—"}
         </span>
 
         <button
@@ -114,10 +116,12 @@ export default function YapimKart({
 
       <div className="pt-3">
         <h3 className="font-semibold text-stone-900 leading-snug line-clamp-1" title={yapim.baslik}>
-          {yapim.baslik}
+          <Link href={yapimYolu(yapim.id)} prefetch={false} className="hover:text-emerald-700">
+            {yapim.baslik}
+          </Link>
         </h3>
         <p className="mt-0.5 text-sm text-stone-500">
-          {yapim.yil ?? "—"} · {yapim.tur === "film" ? "Film" : "Dizi"}
+          {yapim.yil ?? "—"} · {yapim.anime ? "Anime" : yapim.tur === "film" ? "Film" : "Dizi"}
         </p>
 
         <div className="mt-2 relative">

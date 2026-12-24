@@ -10,6 +10,8 @@ import {
   tmdbHazirMi,
   type TmdbYapim,
 } from "@/lib/tmdb";
+import { yapimYolu } from "@/lib/yapim-yolu";
+import { gunAy } from "@/lib/zaman";
 
 export const metadata = {
   title: "Vizyon — Perdea",
@@ -103,11 +105,11 @@ function Bolum({
 function FilmKart({ film, tarihli }: { film: TmdbYapim; tarihli: boolean }) {
   const url = posterUrl(film.posterYolu, "w342");
   return (
-    <article className="group">
+    <Link href={yapimYolu(film.id)} prefetch={false} className="group block">
       <div className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={film.baslik} className="w-full h-full object-cover" loading="lazy" />
+          <img src={url} alt="" className="w-full h-full object-cover" loading="lazy" />
         ) : (
           <AfisYok baslik={film.baslik} />
         )}
@@ -115,22 +117,22 @@ function FilmKart({ film, tarihli }: { film: TmdbYapim; tarihli: boolean }) {
         {film.tmdbPuani ? (
           <span className="absolute bottom-2 left-2.5 flex items-center gap-1 text-xs font-semibold text-white">
             <Star className="w-3.5 h-3.5 fill-altin text-altin" />
-            {film.tmdbPuani.toFixed(1)}
+            {film.tmdbPuani.toFixed(1).replace(".", ",")}
           </span>
         ) : null}
         {tarihli && (
-          <span className="absolute top-2 left-2 bg-altin text-perde-950 text-[11px] font-bold uppercase tracking-wider px-2 py-1 rounded-md">
-            Yakında
+          <span className="absolute top-2 left-2 bg-altin text-perde-950 text-[11px] font-bold px-2 py-1 rounded-md">
+            {film.tarih ? gunAy(film.tarih) : "Yakında"}
           </span>
         )}
       </div>
       <div className="pt-3">
-        <h3 className="font-semibold text-stone-900 leading-snug line-clamp-1" title={film.baslik}>
+        <h3 className="font-semibold text-stone-900 leading-snug line-clamp-1 group-hover:text-emerald-700 transition-colors" title={film.baslik}>
           {film.baslik}
         </h3>
         <p className="mt-0.5 text-sm text-stone-500">{film.yil ?? "—"}</p>
       </div>
-    </article>
+    </Link>
   );
 }
 

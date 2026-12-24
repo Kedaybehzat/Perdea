@@ -3,11 +3,13 @@ import { redirect } from "next/navigation";
 import { Heart, Users, Star } from "lucide-react";
 import PerdeBandi from "@/components/ui/PerdeBandi";
 import Avatar from "@/components/ui/Avatar";
-import AfisYok from "@/components/ui/AfisYok";
+import AfisKart from "@/components/ui/AfisKart";
 import UyumHalkasi from "@/components/ui/UyumHalkasi";
 import { createClient } from "@/lib/supabase/server";
 import { enUygunEslesmeler } from "@/lib/eslesme";
-import { yapimlariIdyeGoreCek, posterUrl, tmdbHazirMi } from "@/lib/tmdb";
+import { sonGectigim } from "@/lib/matches";
+import { yapimlariIdyeGoreCek, tmdbHazirMi } from "@/lib/tmdb";
+import GeriAl from "./GeriAl";
 import KararButonlari from "./KararButonlari";
 
 export const metadata = {
@@ -18,16 +20,17 @@ export const metadata = {
 export default async function EslesmeSayfasi() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect("/giris?sonra=/eslesme");
 
-  const { benimFavoriSayim, benimPuanSayim, adaylar } = await enUygunEslesmeler(10);
+  const [{ benimFavoriSayim, benimPuanSayim, sevdigimSayisi, gectigimSayisi, adaylar }, sonGecilen] =
+    await Promise.all([enUygunEslesmeler(11), sonGectigim()]);
 
-  if (benimFavoriSayim === 0) {
+  if (sevdigimSayisi === 0) {
     return <FavoriYokDurum />;
   }
 
   if (adaylar.length === 0) {
-    return <AdayYokDurum benimFavoriSayim={benimFavoriSayim} />;
+    return <AdayYokDurum gectigimSayisi={gectigimSayisi} sonGecilen={sonGecilen} />;
   }
 
   // Posterler için gerekli movie id'leri toplayıp TMDB'den çek
@@ -55,6 +58,11 @@ export default async function EslesmeSayfasi() {
       </PerdeBandi>
 
       <div className="max-w-6xl mx-auto px-6 py-8">
+        {sonGecilen && gectigimSayisi > 0 && (
+          <div className="mb-4">
+            <GeriAl adayId={sonGecilen.id} metin={`${sonGecilen.ad} geçildi.`} dugme="Geri al" />
+          </div>
+        )}
         <AdayKarti key={asilAday.userId} aday={asilAday} tmdbHaritasi={tmdbHaritasi} />
 
         {digerAdaylar.length > 0 && (
@@ -109,21 +117,10 @@ function AdayKarti({
             Favori vitrini
           </h3>
           {aday.favoriIlk4.length ? (
-            <div className="sirali grid grid-cols-4 gap-3 max-w-xl">
-              {aday.favoriIlk4.map((id) => {
-                const y = tmdbHaritasi.get(id);
-                const url = y ? posterUrl(y.posterYolu, "w342") : null;
-                return (
-                  <div key={id} className="afis relative isolate overflow-hidden rounded-2xl bg-perde-900 aspect-[2/3]">
-                    {url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={url} alt={y?.baslik ?? "Yapım"} className="w-full h-full object-cover" />
-                    ) : (
-                      <AfisYok baslik={y?.baslik ?? "Yapım"} />
-                    )}
-                  </div>
-                );
-              })}
+            <div className="sirali grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl">
+              {aday.favoriIlk4.map((id) => (
+                <AfisKart key={id} movieId={id} yapim={tmdbHaritasi.get(id)} />
+              ))}
             </div>
           ) : (
             <p className="text-stone-500">Vitrini henüz boş.</p>
@@ -149,25 +146,22 @@ function AdayKarti({
           <li className="flex items-start gap-2.5">
             <Heart className="w-4 h-4 text-emerald-300 mt-1 shrink-0" />
             <span>
-              <strong className="text-white">{aday.ortakSayisi}</strong> ortak favoriniz var.
+              İkinizin de sevdiği <strong className="text-white">{aday.ortakSayisi}</strong> yapım var.
             </span>
           </li>
           {aday.puanYakinligi != null && (
             <li className="flex items-start gap-2.5">
               <Star className="w-4 h-4 text-emerald-300 mt-1 shrink-0" />
               <span>
-                Ortak izlediklerinize verdiğiniz puanlar{" "}
+                İkinizin de puanladığı {aday.ortakPuanSayisi} yapımda puanlarınız{" "}
                 <strong className="text-white">%{aday.puanYakinligi}</strong> yakın.
               </span>
             </li>
           )}
-          <li className="flex items-start gap-2.5">
-            <Users className="w-4 h-4 text-emerald-300 mt-1 shrink-0" />
-            <span>
-              Favorilerinin <strong className="text-white">%{aday.uyumYuzdesi}</strong> kadarını o da seviyor.
-            </span>
-          </li>
         </ul>
+        <p className="mt-5 text-sm text-emerald-50/70 text-left w-full">
+          Uyum; ortak favorilerinizden, 8 ve üstü verdiğiniz puanlardan ve puanlarınızın yakınlığından hesaplanır.
+        </p>
       </aside>
     </article>
   );
@@ -221,7 +215,13 @@ function FavoriYokDurum() {
   );
 }
 
-function AdayYokDurum({ benimFavoriSayim }: { benimFavoriSayim: number }) {
+function AdayYokDurum({
+  gectigimSayisi,
+  sonGecilen,
+}: {
+  gectigimSayisi: number;
+  sonGecilen: { id: string; ad: string } | null;
+}) {
   return (
     <main className="min-h-[70vh] flex flex-col items-center justify-center px-6 py-16">
       <div className="max-w-xl text-center bg-white border border-stone-200 rounded-3xl p-8 animate-belir">
@@ -229,19 +229,20 @@ function AdayYokDurum({ benimFavoriSayim }: { benimFavoriSayim: number }) {
           <Users className="w-6 h-6" />
         </div>
         <h1 className="text-3xl font-bold text-stone-900 mb-3">
-          Henüz zevkini paylaşan kimse yok
+          {gectigimSayisi > 0 ? "Şimdilik herkese baktın" : "Henüz zevkini paylaşan kimse yok"}
         </h1>
-        <p className="text-stone-600 text-sm leading-relaxed mb-6">
-          {benimFavoriSayim} favoriden oluşan listenle örtüşen başka bir
-          kullanıcı bulamadık. Perdea büyüdükçe bu sayfa dolacak. Bu arada
-          favorilerini genişletmeye devam et.
+        <p className="text-stone-600 leading-relaxed mb-6">
+          Listene yeni favoriler ekledikçe ve Perdea’ya yeni insanlar geldikçe burası yeniden dolar.
         </p>
-        <Link
-          href="/kesfet"
-          className="dugme"
-        >
-          Daha fazla keşfet
+        <Link href="/kesfet" className="dugme">
+          Favori ekle
         </Link>
+        {gectigimSayisi > 0 && (
+          <div className="mt-6 pt-6 border-t border-stone-200 flex flex-col items-center gap-2">
+            {sonGecilen && <GeriAl adayId={sonGecilen.id} metin={`${sonGecilen.ad} geçildi.`} dugme="Geri al" />}
+            <GeriAl metin={`${gectigimSayisi} kişiyi geçtin.`} dugme="Hepsine yeniden bak" />
+          </div>
+        )}
       </div>
     </main>
   );

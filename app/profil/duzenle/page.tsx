@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import DuzenleFormu from "./DuzenleFormu";
+import Engellenenler from "./Engellenenler";
 import HesapSil from "./HesapSil";
+import SifreDegistir from "./SifreDegistir";
+
+export const metadata = { title: "Profili düzenle — Perdea" };
 
 type Props = {
   searchParams: Promise<{ hata?: string }>;
@@ -10,7 +14,7 @@ type Props = {
 export default async function ProfilDuzenlePage({ searchParams }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect("/giris?sonra=/profil/duzenle");
 
   const { data: profil } = await supabase
     .from("users")
@@ -28,9 +32,11 @@ export default async function ProfilDuzenlePage({ searchParams }: Props) {
         </h1>
         <p className="text-stone-600 mb-6">
           Kullanıcı adın (<span className="font-medium">@{profil?.username}</span>)
-          sabit — görünen isim, bio ve avatarını güncelleyebilirsin.
+          sabit; fotoğrafını, görünen ismini ve bio’nu değiştirebilirsin.
         </p>
         <DuzenleFormu
+          benId={user.id}
+          kullaniciAdi={profil?.username ?? "?"}
           baslangic={{
             display_name: profil?.display_name ?? "",
             bio: profil?.bio ?? "",
@@ -38,6 +44,8 @@ export default async function ProfilDuzenlePage({ searchParams }: Props) {
           }}
           hata={hata}
         />
+        <Engellenenler />
+        <SifreDegistir />
         <HesapSil />
       </div>
     </main>

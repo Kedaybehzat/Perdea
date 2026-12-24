@@ -24,7 +24,7 @@ export default function NotFound() {
             href="/kesfet"
             className="border border-stone-300 hover:border-emerald-600 text-stone-700 hover:text-emerald-700 font-medium px-5 py-2.5 rounded-lg transition-colors"
           >
-            Keşfet'e git
+            Keşfet’e git
           </Link>
         </div>
       </div>

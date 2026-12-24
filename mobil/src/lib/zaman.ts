@@ -18,3 +18,8 @@ export function goreceli(iso: string): string {
   if (sn < 86400 * 7) return `${Math.round(sn / 86400)} gün önce`;
   return new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short" }).format(new Date(iso));
 }
+
+// "Kasım 2026"
+export function ayYil(iso: string): string {
+  return new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric" }).format(new Date(iso));
+}

@@ -25,7 +25,7 @@ const simgeler: Record<BildirimTuru, typeof Bell> = {
 export default async function BildirimlerSayfasi() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect("/giris?sonra=/bildirimler");
 
   const { bildirimler, kurulumEksik } = await bildirimlerim();
   // Liste alındıktan sonra okundu say: bu ekranda yeni olanlar hâlâ vurgulu görünür.

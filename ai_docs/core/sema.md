@@ -56,3 +56,10 @@ create policy "kişi kendi ratingini siler"      on ratings for delete using (au
 - `movie_id integer` → film verisi kaynağının id'si (TMDB seçilirse TMDB id'si). Film adı DEĞİL.
 - Favori = toggle (var/yok). Puan = değer (güncellenebilir → `updated_at` + upsert).
 - Upsert için `unique(user_id, movie_id)` var: `supabase.from('ratings').upsert({...}, { onConflict: 'user_id,movie_id' })`.
+
+## 24 Ara 2026 ekleri (`2026-12-24_yapim_liste_eslesme.sql`)
+- `izleme_listesi (user_id, movie_id, created_at)` — yalnızca sahibi görür.
+- `users.vitrin integer[]` — en çok 4 favori; boşsa son 4 favori gösterilir.
+- `gonderiler.movie_id` (boş olabilir) ve `gonderi_ozet.movie_id`.
+- `matches`: kişi yalnızca kendi `gec` satırını silebilir.
+- RPC'ler: `yapim_ozeti`, `eslesme_adaylari`, `uyum_ile`; `karsilikli_eslesme` artık iki tarafa da bakar.

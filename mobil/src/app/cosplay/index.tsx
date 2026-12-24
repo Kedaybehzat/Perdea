@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
-import { PartyPopper, Plus, ShieldCheck } from "lucide-react-native";
+import { PartyPopper, Plus } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
-import { Kart } from "@/components/Kart";
+import GuvenlikNotu from "@/components/GuvenlikNotu";
+import { Kart, Secici } from "@/components/Kart";
 import UstCubuk from "@/components/UstCubuk";
-import { BosDurum, Dugme, HataKutusu, Metin, Yukleniyor } from "@/components/temel";
+import { Alan, BosDurum, Dugme, HataKutusu, Metin, Yukleniyor } from "@/components/temel";
 import { hataMesaji } from "@/lib/hata";
 import { supabase } from "@/lib/supabase";
 import { bosluk, buyuk, renk, yazi } from "@/tema";
@@ -28,17 +29,29 @@ const ayB = new Intl.DateTimeFormat("tr-TR", { month: "short" });
 export const tamTarih = (iso: string) =>
   new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
+const ZAMANLAR = [
+  ["yaklasan", "Yaklaşan"],
+  ["gecmis", "Geçmiş"],
+] as const;
+const kucuk = (t: string) => t.trim().toLocaleLowerCase("tr-TR");
+
 export default function Bulusmalar() {
   const [liste, setListe] = useState<Bulusma[] | null>(null);
+  const [zaman, setZaman] = useState<"yaklasan" | "gecmis">("yaklasan");
+  const [sehir, setSehir] = useState("");
+  const gecmis = zaman === "gecmis";
   const [hata, setHata] = useState<string>();
   const [yenileniyor, setYenileniyor] = useState(false);
 
   const yukle = useCallback(async () => {
     const esik = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
-    const { data, error } = await supabase.from("bulusma_ozet").select("*").gte("zaman", esik).order("zaman", { ascending: true }).limit(60);
+    const { data, error } = await (gecmis
+      ? supabase.from("bulusma_ozet").select("*").lt("zaman", esik).order("zaman", { ascending: false })
+      : supabase.from("bulusma_ozet").select("*").gte("zaman", esik).order("zaman", { ascending: true })
+    ).limit(200);
     if (error) setHata(hataMesaji(error));
     setListe((data ?? []) as Bulusma[]);
-  }, []);
+  }, [gecmis]);
 
   useFocusEffect(
     useCallback(() => {
@@ -46,11 +59,14 @@ export default function Bulusmalar() {
     }, [yukle])
   );
 
+  const q = kucuk(sehir);
+  const gorunen = (liste ?? []).filter((b) => !q || kucuk(b.sehir).includes(q));
+
   return (
     <View style={{ flex: 1, backgroundColor: renk.krem }}>
       <UstCubuk ustEtiket="Cosplay" baslik="Buluşmalar" />
       <FlatList
-        data={liste ?? []}
+        data={gorunen}
         keyExtractor={(b) => b.id}
         contentContainerStyle={{ padding: bosluk.l, gap: bosluk.m }}
         refreshControl={
@@ -69,12 +85,9 @@ export default function Bulusmalar() {
             <Dugme ikon={Plus} onPress={() => router.push("/cosplay/yeni")}>
               Buluşma düzenle
             </Dugme>
-            <View style={{ flexDirection: "row", gap: bosluk.s, alignItems: "flex-start", backgroundColor: renk.zumrutSoluk, borderRadius: 14, padding: bosluk.m }}>
-              <ShieldCheck size={18} color={renk.zumrutKoyu} style={{ marginTop: 2 }} />
-              <Text style={{ flex: 1, fontFamily: yazi.govde, fontSize: 13, lineHeight: 19, color: renk.perde800 }}>
-                Kalabalık, halka açık yerlerde buluş. Gittiğin yeri bir yakınına haber ver.
-              </Text>
-            </View>
+            <Secici secenekler={ZAMANLAR} deger={zaman} degistir={setZaman} />
+            <Alan value={sehir} onChangeText={setSehir} placeholder="Şehre göre süz (örn. İzmir)" accessibilityLabel="Şehir" />
+            {!gecmis ? <GuvenlikNotu /> : null}
             <HataKutusu mesaj={hata} />
           </View>
         }
@@ -82,7 +95,7 @@ export default function Bulusmalar() {
           liste === null ? (
             <Yukleniyor />
           ) : (
-            <BosDurum ikon={PartyPopper} baslik="Yaklaşan buluşma yok" aciklama="İlkini sen düzenle: hangi karakter olarak geleceksin?" />
+            <BosDurum ikon={PartyPopper} baslik={gecmis ? "Geçmiş buluşma yok" : "Yaklaşan buluşma yok"} aciklama={gecmis ? undefined : "İlkini sen düzenle: hangi karakter olarak geleceksin?"} />
           )
         }
         renderItem={({ item: b }) => {

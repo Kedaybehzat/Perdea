@@ -45,7 +45,7 @@ export function hataMesaji(
   const eslesme = m.match(/PERDEA:([A-Z_]+)/);
   if (eslesme && mesajlar[eslesme[1]]) return mesajlar[eslesme[1]];
   // Tablo henüz yoksa (migration çalıştırılmamış) anlaşılır bir not düş.
-  if (hata.code === "42P01" || hata.code === "PGRST205" || hata.code === "PGRST202") {
+  if (kurulumEksikMi(hata)) {
     return "Bu özellik için veritabanı henüz hazır değil (migration çalıştırılmalı).";
   }
   return varsayilan;
@@ -56,6 +56,8 @@ export function kurulumEksikMi(hata: { code?: string; message?: string } | null 
   if (!hata) return false;
   return (
     hata.code === "42P01" ||
+    hata.code === "42703" || // sütun yok
+    hata.code === "PGRST204" || // sütun yok (yazarken)
     hata.code === "PGRST205" ||
     hata.code === "PGRST202" ||
     hata.code === "42883"

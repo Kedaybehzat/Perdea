@@ -23,7 +23,7 @@ export default async function BulusmaDetaySayfasi({ params }: Props) {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect(`/giris?sonra=/cosplay/${id}`);
 
   const b = await bulusmaGetir(id);
   if (!b) notFound();

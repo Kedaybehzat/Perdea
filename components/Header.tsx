@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { Bell, LogOut, MessageCircle, Search } from "lucide-react";
+import { Bell, LogOut, MessageCircle, Search, ShieldAlert } from "lucide-react";
 import { cikisYap } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { bildirimOzeti } from "@/lib/bildirim";
+import { bekleyenSikayet } from "@/lib/yonetim";
 import CanliBildirim from "./CanliBildirim";
 import Logo from "./Logo";
 import MobilMenu from "./MobilMenu";
@@ -22,7 +23,9 @@ export default async function Header() {
       .maybeSingle();
     profil = data;
   }
-  const sayilar = user ? await bildirimOzeti() : { mesaj: 0, bildirim: 0 };
+  const [sayilar, sikayet] = user
+    ? await Promise.all([bildirimOzeti(), bekleyenSikayet()])
+    : [{ mesaj: 0, bildirim: 0 }, null];
   const okunmamis = sayilar.mesaj;
 
   return (
@@ -55,6 +58,21 @@ export default async function Header() {
           {user ? (
             <>
               <CanliBildirim mesaj={sayilar.mesaj} bildirim={sayilar.bildirim} />
+              {sikayet !== null && (
+                <Link
+                  href="/yonetim"
+                  aria-label={sikayet ? `Yönetim, ${sikayet} bekleyen şikayet` : "Yönetim"}
+                  title="Yönetim"
+                  className="relative p-2 rounded-lg text-stone-600 hover:text-emerald-700 hover:bg-stone-100"
+                >
+                  <ShieldAlert className="w-5 h-5" />
+                  {sikayet > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-stone-50">
+                      {sikayet > 9 ? "9+" : sikayet}
+                    </span>
+                  )}
+                </Link>
+              )}
               <Link
                 href="/bildirimler"
                 aria-label={sayilar.bildirim ? `Bildirimler, ${sayilar.bildirim} yeni` : "Bildirimler"}

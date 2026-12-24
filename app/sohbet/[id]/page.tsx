@@ -15,13 +15,24 @@ export async function generateMetadata() {
   return { title: "Sohbet — Perdea" };
 }
 
-export default async function SohbetDetay({ params }: { params: Promise<{ id: string }> }) {
+// Sohbet açılınca son 100 mesaj; "Daha eski mesajlar" her seferinde 100 tane daha getirir.
+const SAYFA = 100;
+
+export default async function SohbetDetay({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ eski?: string }>;
+}) {
   const { id } = await params;
+  const eski = Math.min(Math.max(Number.parseInt((await searchParams).eski ?? "0", 10) || 0, 0), 19);
+  const limit = SAYFA * (eski + 1);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect(`/giris?sonra=/sohbet/${id}`);
 
   // Önce okundu say ki listede ve üst menüde sayı doğru çıksın.
   await sohbetOkundu(id);
@@ -29,7 +40,7 @@ export default async function SohbetDetay({ params }: { params: Promise<{ id: st
   const [{ sohbetler }, yeniEslesmeler, mesajlar] = await Promise.all([
     sohbetlerim(),
     eslesmelerim(),
-    mesajlariGetir(id),
+    mesajlariGetir(id, limit),
   ]);
   const sohbet = sohbetler.find((s) => s.id === id);
   if (!sohbet) notFound();
@@ -50,6 +61,7 @@ export default async function SohbetDetay({ params }: { params: Promise<{ id: st
             diger={sohbet.diger}
             digerAd={kisiAdi(sohbet.diger)}
             mesajlar={mesajlar}
+            eskiHref={mesajlar.length >= limit && eski < 19 ? `/sohbet/${id}?eski=${eski + 1}` : undefined}
             engelli={sohbet.engelli}
             benEngelledim={benEngelledim}
           />

@@ -16,6 +16,7 @@ export async function gonderiYazAction(_onceki: FormDurumu, formData: FormData):
 export async function gonderiSilAction(id: string): Promise<void> {
   await gonderiSil(id);
   revalidatePath("/topluluk");
+  revalidatePath("/yapim/[kod]", "page");
 }
 
 export async function gonderiBegenAction(id: string, begen: boolean): Promise<{ hata?: string }> {

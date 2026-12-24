@@ -21,7 +21,7 @@ export default async function OdaSayfasi({ params }: Props) {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect(`/giris?sonra=/oyun/${kod}`);
 
   const { durum, kurulumEksik } = await odaDurumu(kod);
 

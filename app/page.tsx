@@ -5,19 +5,41 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { posterUrl, tmdbHazirMi, trendYapimlar, yapimlariIdyeGoreCek } from "@/lib/tmdb";
+import { yapimYolu } from "@/lib/yapim-yolu";
 import { acikOdalar } from "@/lib/oyun";
 import { bulusmalariListele } from "@/lib/bulusma";
 import Avatar from "@/components/ui/Avatar";
 import Bilet from "@/components/ui/Bilet";
+import AfisKart from "@/components/ui/AfisKart";
 import KurguAfis from "@/components/ui/KurguAfis";
 import BulusmaKarti from "./cosplay/BulusmaKarti";
 
-export default async function Home() {
+const DUYURULAR: Record<string, string> = {
+  "sifre=yenilendi": "Şifren yenilendi. Hoş geldin.",
+  "hesap=silindi": "Hesabın ve verilerin silindi. Seni özleyeceğiz.",
+};
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ sifre?: string; hesap?: string }>;
+}) {
+  const p = await searchParams;
+  const duyuru =
+    (p.sifre && DUYURULAR[`sifre=${p.sifre}`]) || (p.hesap && DUYURULAR[`hesap=${p.hesap}`]) || null;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (user) return <GirisliAnaSayfa userId={user.id} />;
-  return <Karsilama />;
+  return (
+    <>
+      {duyuru && (
+        <div role="status" className="bg-emerald-600 text-white text-center text-sm font-semibold px-4 py-2.5 animate-belir">
+          {duyuru}
+        </div>
+      )}
+      {user ? <GirisliAnaSayfa userId={user.id} /> : <Karsilama />}
+    </>
+  );
 }
 
 /* ==========================================================================
@@ -442,11 +464,11 @@ async function GirisliAnaSayfa({ userId }: { userId: string }) {
         {trendPosterli.length > 0 && (
           <section>
             <BolumBasligi baslik="Bu hafta gündemde" href="/kesfet" linkMetni="Keşfet'e git" />
-            <div className="flex gap-4 overflow-x-auto kaydirma-gizli -mx-4 px-4 sm:-mx-6 sm:px-6 pb-2 snap-x">
+            <div className="flex gap-4 overflow-x-auto kaydirma-gizli -mx-4 px-4 sm:-mx-6 sm:px-6 pb-2 snap-x scroll-px-4 sm:scroll-px-6">
               {trendPosterli.map((y, i) => (
                 <Link
                   key={`${y.tur}-${y.id}`}
-                  href={`/kesfet?q=${encodeURIComponent(y.baslik)}`}
+                  href={yapimYolu(y.id)}
                   className="group shrink-0 w-36 sm:w-40 snap-start"
                 >
                   <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-stone-200 shadow-kart">
@@ -464,7 +486,7 @@ async function GirisliAnaSayfa({ userId }: { userId: string }) {
                   <p className="mt-2 text-sm font-semibold text-stone-900 line-clamp-1">{y.baslik}</p>
                   <p className="text-xs text-stone-500 flex items-center gap-1">
                     <Star className="w-3 h-3 text-altin fill-altin" />
-                    {y.tmdbPuani ? y.tmdbPuani.toFixed(1) : "—"} · {y.tur}
+                    {y.tmdbPuani ? y.tmdbPuani.toFixed(1).replace(".", ",") : "—"} · {y.tur}
                   </p>
                 </Link>
               ))}
@@ -503,28 +525,12 @@ async function GirisliAnaSayfa({ userId }: { userId: string }) {
 
         {/* Son favoriler */}
         <section>
-          <BolumBasligi baslik="Son favorilerin" href="/profil" linkMetni="Profilin" />
+          <BolumBasligi baslik="Son favorilerin" href="/profil/liste?tur=favori" linkMetni="Tümü" />
           {sonFavoriler && sonFavoriler.length > 0 ? (
             <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
-              {sonFavoriler.map((f) => {
-                const y = tmdbHaritasi.get(f.movie_id);
-                const url = y ? posterUrl(y.posterYolu, "w342") : null;
-                return (
-                  <div
-                    key={f.movie_id}
-                    className="aspect-[2/3] rounded-xl overflow-hidden bg-stone-200 shadow-kart"
-                  >
-                    {url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={url} alt={y?.baslik ?? `#${f.movie_id}`} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-stone-500 text-xs p-2 text-center">
-                        {y?.baslik ?? `#${f.movie_id}`}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {sonFavoriler.map((f) => (
+                <AfisKart key={f.movie_id} movieId={f.movie_id} yapim={tmdbHaritasi.get(f.movie_id)} />
+              ))}
             </div>
           ) : (
             <div className="bg-white border border-dashed border-stone-300 rounded-3xl px-6 py-12 text-center">

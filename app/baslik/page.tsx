@@ -19,9 +19,9 @@ type Sira = "gundem" | "yeni" | "kalabalik";
 export default async function BasliklarSayfasi({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sirala?: string }>;
+  searchParams: Promise<{ q?: string; sirala?: string; ac?: string }>;
 }) {
-  const { q, sirala } = await searchParams;
+  const { q, sirala, ac } = await searchParams;
   const sorgu = (q ?? "").trim().slice(0, 80);
   const sira: Sira = sirala === "yeni" || sirala === "kalabalik" ? sirala : "gundem";
 
@@ -179,10 +179,10 @@ export default async function BasliklarSayfasi({
             Aynı başlık zaten varsa yazdığın oraya eklenir.
           </p>
           {user ? (
-            <BaslikAcFormu onBaslik={basliklar.length === 0 ? sorgu : ""} />
+            <BaslikAcFormu key={ac ?? ""} onBaslik={ac?.slice(0, 80) || (basliklar.length === 0 ? sorgu : "")} />
           ) : (
             <div className="flex flex-col gap-2">
-              <Link href="/giris" className="dugme">Yazmak için giriş yap</Link>
+              <Link href="/giris?sonra=/baslik" className="dugme">Yazmak için giriş yap</Link>
               <Link href="/kayit" className="dugme-cizgi">Kayıt ol</Link>
             </div>
           )}

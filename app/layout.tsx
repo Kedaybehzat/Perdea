@@ -4,6 +4,8 @@ import Footer from "@/components/Footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Paylaşım önizlemelerindeki görsel adresleri bu adrese göre kurulur (Vercel'de NEXT_PUBLIC_SITE_URL).
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: {
     default: "Perdea — Zevkini paylaş, ruh eşini bul",
     template: "%s",

@@ -1,5 +1,6 @@
 // Başlıklar ve entry'ler.
 import { createClient } from "@/lib/supabase/server";
+import { engellediklerim } from "@/lib/engel";
 import { hataMesaji, kurulumEksikMi } from "@/lib/hata";
 
 export type BaslikOzeti = {
@@ -49,25 +50,30 @@ export async function baslikGetir(slug: string): Promise<BaslikOzeti | null> {
   return (data as BaslikOzeti | null) ?? null;
 }
 
+export const ENTRY_BOYU = 200;
+
 export async function entryleriGetir(
   baslikId: string,
-  sirala: "eski" | "yeni" | "begeni" = "eski"
+  sirala: "eski" | "yeni" | "begeni" = "eski",
+  sayfa = 1
 ): Promise<Entry[]> {
   const supabase = await createClient();
+  const engelli = await engellediklerim();
+  const bas = (sayfa - 1) * ENTRY_BOYU;
   let sorgu = supabase.from("entry_ozet").select("*").eq("baslik_id", baslikId);
   if (sirala === "begeni") sorgu = sorgu.order("begeni_sayisi", { ascending: false });
-  sorgu = sorgu.order("created_at", { ascending: sirala === "eski" });
-  const { data } = await sorgu.limit(200);
-  return (data ?? []) as Entry[];
+  sorgu = sorgu.order("created_at", { ascending: sirala === "eski" }).order("id");
+  const { data } = await sorgu.range(bas, bas + ENTRY_BOYU - 1);
+  // Sayfa sayısı başlığın toplamına göre hesaplandığı için burada, çektikten sonra süz.
+  return ((data ?? []) as Entry[]).filter((e) => !engelli.has(e.user_id));
 }
 
 export async function sonEntryler(limit = 6): Promise<Entry[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("entry_ozet")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(limit);
+  const engelli = [...(await engellediklerim())];
+  let sorgu = supabase.from("entry_ozet").select("*");
+  if (engelli.length) sorgu = sorgu.not("user_id", "in", `(${engelli.join(",")})`);
+  const { data } = await sorgu.order("created_at", { ascending: false }).limit(limit);
   return (data ?? []) as Entry[];
 }
 

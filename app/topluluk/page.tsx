@@ -1,34 +1,42 @@
 import Link from "next/link";
-import { ArrowRight, Flame, Rss, Trash2 } from "lucide-react";
+import { ArrowRight, Flame, Rss } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { begendigimGonderiler, gonderileriGetir } from "@/lib/akis";
 import { basliklariListele } from "@/lib/baslik";
 import { bulusmalariListele } from "@/lib/bulusma";
-import { goreceli, tarihParcalari } from "@/lib/zaman";
+import { sayfaOku } from "@/lib/sayfa";
+import { yapimlariIdyeGoreCek } from "@/lib/tmdb";
+import { tarihParcalari } from "@/lib/zaman";
 import PerdeBandi from "@/components/ui/PerdeBandi";
 import BosDurum from "@/components/ui/BosDurum";
 import KurulumNotu from "@/components/ui/KurulumNotu";
-import Avatar from "@/components/ui/Avatar";
-import BegenDugmesi from "@/components/ui/BegenDugmesi";
-import BildirFormu from "@/components/ui/BildirFormu";
+import Sayfalama from "@/components/ui/Sayfalama";
+import GonderiKarti from "@/components/GonderiKarti";
 import GonderiFormu from "./GonderiFormu";
-import { gonderiBegenAction, gonderiSikayetAction, gonderiSilAction } from "./actions";
 
 export const metadata = {
   title: "Akış — Perdea",
   description: "Topluluktan son paylaşımlar, gündemdeki başlıklar, yaklaşan buluşmalar.",
 };
 
-export default async function AkisSayfasi() {
+export default async function AkisSayfasi({
+  searchParams,
+}: {
+  searchParams: Promise<{ sayfa?: string }>;
+}) {
+  const sayfa = sayfaOku((await searchParams).sayfa);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  const [{ gonderiler, kurulumEksik }, { basliklar }, bulusmaSonuc] = await Promise.all([
-    gonderileriGetir(50),
+  const [{ gonderiler, devamiVar, kurulumEksik }, { basliklar }, bulusmaSonuc] = await Promise.all([
+    gonderileriGetir({ sayfa }),
     basliklariListele({ sirala: "gundem", limit: 6 }),
     user ? bulusmalariListele({ limit: 3 }) : Promise.resolve({ bulusmalar: [], kurulumEksik: false }),
   ]);
-  const begendiklerim = await begendigimGonderiler(gonderiler.map((g) => g.id));
+  const [begendiklerim, yapimlar] = await Promise.all([
+    begendigimGonderiler(gonderiler.map((g) => g.id)),
+    yapimlariIdyeGoreCek([...new Set(gonderiler.flatMap((g) => (g.movie_id ? [g.movie_id] : [])))]),
+  ]);
 
   return (
     <main className="bg-stone-50 min-h-screen">
@@ -50,7 +58,7 @@ export default async function AkisSayfasi() {
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <p className="text-stone-700">Paylaşmak ve beğenmek için giriş yap.</p>
                 <span className="flex gap-2">
-                  <Link href="/giris" className="dugme-cizgi py-2!">Giriş yap</Link>
+                  <Link href="/giris?sonra=/topluluk" className="dugme-cizgi py-2!">Giriş yap</Link>
                   <Link href="/kayit" className="dugme py-2!">Kayıt ol</Link>
                 </span>
               </div>
@@ -60,63 +68,29 @@ export default async function AkisSayfasi() {
           {gonderiler.length === 0 ? (
             <BosDurum
               icon={Rss}
-              baslik="Akış henüz sessiz"
-              aciklama="İlk notu sen düş: bu hafta ne izledin?"
+              baslik={sayfa > 1 ? "Akışın sonuna geldin" : "Akış henüz sessiz"}
+              aciklama={sayfa > 1 ? "Daha eski gönderi yok." : "İlk notu sen düş: bu hafta ne izledin?"}
             />
           ) : (
             <ol className="sirali space-y-4">
-              {gonderiler.map((g) => {
-                const ad = g.display_name || g.username || "Perdea üyesi";
-                return (
-                  <li key={g.id} className="bg-white border border-stone-200 rounded-3xl p-5">
-                    <div className="flex items-start gap-3">
-                      <Avatar ad={ad} url={g.avatar_url} boyut="md" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-stone-500">
-                          {g.username ? (
-                            <Link href={`/u/${g.username}`} className="font-semibold text-stone-900 hover:text-emerald-700">
-                              {ad}
-                            </Link>
-                          ) : (
-                            <span className="font-semibold text-stone-900">{ad}</span>
-                          )}{" "}
-                          · {goreceli(g.created_at)}
-                        </p>
-                        <p className="mt-1.5 text-stone-900 text-lg leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-                          {g.icerik}
-                        </p>
-                        <div className="mt-3 flex items-center gap-1 -ml-2.5">
-                          <BegenDugmesi
-                            begenildi={begendiklerim.has(g.id)}
-                            sayi={g.begeni_sayisi}
-                            girisli={Boolean(user)}
-                            degistir={gonderiBegenAction.bind(null, g.id)}
-                          />
-                          {user?.id === g.user_id && (
-                            <form action={gonderiSilAction.bind(null, g.id)}>
-                              <button
-                                type="submit"
-                                aria-label="Gönderiyi sil"
-                                title="Sil"
-                                className="p-2 rounded-full text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </form>
-                          )}
-                        </div>
-                        {user && user.id !== g.user_id && (
-                          <div className="mt-2">
-                            <BildirFormu hedefId={g.id} action={gonderiSikayetAction} ozet="Bildir" />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
+              {gonderiler.map((g) => (
+                <GonderiKarti
+                  key={g.id}
+                  gonderi={g}
+                  benId={user?.id}
+                  begenildi={begendiklerim.has(g.id)}
+                  yapimAdi={g.movie_id ? yapimlar.get(g.movie_id)?.baslik : undefined}
+                />
+              ))}
             </ol>
           )}
+          <Sayfalama
+            sayfa={sayfa}
+            devamiVar={devamiVar}
+            adres={(n) => (n > 1 ? `/topluluk?sayfa=${n}` : "/topluluk")}
+            onceki="Daha yeni"
+            sonraki="Daha eski"
+          />
         </div>
 
         <aside className="space-y-6 lg:sticky lg:top-24">

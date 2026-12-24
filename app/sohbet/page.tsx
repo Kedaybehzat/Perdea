@@ -19,7 +19,7 @@ export default async function SohbetSayfasi({
 }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect("/giris?sonra=/sohbet");
 
   const { hata } = await searchParams;
   const [{ sohbetler, kurulumEksik }, yeniEslesmeler] = await Promise.all([

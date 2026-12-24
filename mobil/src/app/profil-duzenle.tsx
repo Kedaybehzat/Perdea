@@ -1,10 +1,11 @@
 import { Camera } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Kart } from "@/components/Kart";
 import { Alan, Avatar, Dugme, HataKutusu, Metin } from "@/components/temel";
 import UstCubuk from "@/components/UstCubuk";
+import { dosyalarimiSil } from "@/lib/hesap-dosyalari";
 import { fotografSec, rastgeleAd, yukle } from "@/lib/medya";
 import { useOturum } from "@/lib/oturum";
 import { pushSil } from "@/lib/push";
@@ -25,6 +26,10 @@ export default function ProfilDuzenle() {
   const [tamam, setTamam] = useState(false);
   const [bekliyor, setBekliyor] = useState(false);
   const [fotoBekliyor, setFotoBekliyor] = useState(false);
+  const [yeniSifre, setYeniSifre] = useState("");
+  const [sifreTekrar, setSifreTekrar] = useState("");
+  const [sifreDurum, setSifreDurum] = useState<{ hata?: string; tamam?: string }>({});
+  const [sifreBekliyor, setSifreBekliyor] = useState(false);
   const [silOnay, setSilOnay] = useState("");
   const [siliniyor, setSiliniyor] = useState(false);
   const [silHata, setSilHata] = useState<string>();
@@ -70,11 +75,28 @@ export default function ProfilDuzenle() {
     setTamam(true);
   }
 
+  async function sifreyiDegistir() {
+    if (yeniSifre.length < 8) return setSifreDurum({ hata: "Şifre en az 8 karakter olmalı." });
+    if (yeniSifre !== sifreTekrar) return setSifreDurum({ hata: "Şifreler aynı değil." });
+    setSifreBekliyor(true);
+    const { error } = await supabase.auth.updateUser({ password: yeniSifre });
+    setSifreBekliyor(false);
+    if (error) {
+      return setSifreDurum({
+        hata: /different from the old|same as/i.test(error.message) ? "Yeni şifre eskisiyle aynı olamaz." : "Şifre değiştirilemedi.",
+      });
+    }
+    setYeniSifre("");
+    setSifreTekrar("");
+    setSifreDurum({ tamam: "Şifren değişti." });
+  }
+
   async function hesabiSil() {
     setSilHata(undefined);
     if (silOnay.trim().toLocaleUpperCase("tr-TR") !== "SİL") return setSilHata("Onaylamak için kutuya SİL yaz.");
     setSiliniyor(true);
     await pushSil();
+    if (benId) await dosyalarimiSil(supabase, benId);
     const { error } = await supabase.rpc("hesabimi_sil");
     if (error) {
       setSiliniyor(false);
@@ -87,7 +109,7 @@ export default function ProfilDuzenle() {
   const gorunenAd = ad.trim() || profil?.username || "Perdea üyesi";
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <UstCubuk ustEtiket="Profil" baslik="Profili düzenle" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: bosluk.l, gap: bosluk.l, paddingBottom: kenar.bottom + bosluk.xxl }}>
         <View style={{ alignItems: "center", gap: bosluk.s }}>
@@ -146,6 +168,17 @@ export default function ProfilDuzenle() {
             Kullanım koşulları
           </Text>
         </View>
+
+        <Kart style={{ gap: bosluk.m, marginTop: bosluk.l }}>
+          <Metin tur="altBaslik">Şifreni değiştir</Metin>
+          <Alan etiket="Yeni şifre" value={yeniSifre} onChangeText={setYeniSifre} secureTextEntry autoComplete="new-password" />
+          <Alan etiket="Yeni şifre (tekrar)" value={sifreTekrar} onChangeText={setSifreTekrar} secureTextEntry autoComplete="new-password" />
+          <HataKutusu mesaj={sifreDurum.hata} />
+          {sifreDurum.tamam ? <Metin renk={renk.zumrutKoyu}>{sifreDurum.tamam}</Metin> : null}
+          <Dugme tur="cizgi" onPress={sifreyiDegistir} bekliyor={sifreBekliyor}>
+            Şifreyi değiştir
+          </Dugme>
+        </Kart>
 
         <Kart style={{ gap: bosluk.m, borderColor: "#fecdd3", backgroundColor: "#fff7f8", marginTop: bosluk.l }}>
           <Metin tur="altBaslik">Hesabı sil</Metin>

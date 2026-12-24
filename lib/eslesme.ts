@@ -1,17 +1,11 @@
-// Eşleşme algoritması — MVP.
-// Mantık: giriş yapanın favorileri ile diğer kullanıcıların favorilerinin
-// kesişimine bak. Ortak favori sayısı çok olan + ortak filmlere benzer puan
-// veren kullanıcı daha uygun.
+// Eşleşme. Asıl hesap veritabanında: eslesme_adaylari() — web ve mobil aynı sonucu görsün diye.
+// Formül ve gerekçesi: docs/migrations/2026-12-24_yapim_liste_eslesme.sql, bölüm 5.
 //
-// Skor formülü:
-//   uyumYuzdesi = (ortak favori / senin favori sayın) * 100
-//   puanYakinligi = ortak filmlerde puan farklarının ortalamasının tersi
-//                   (puan verilmemişse bu bileşen yok)
-//   nihaiSkor = uyumYuzdesi + puanYakinligiBonus
-//
-// Ölçeklenince cosine similarity / Postgres fonksiyonuna geçilir.
+// O dosya henüz çalıştırılmadıysa aşağıdaki eskiHesap() devreye girer
+// (yalnızca ortak favori / benim favori sayım + puan yakınlığı bonusu).
 
 import { createClient } from "@/lib/supabase/server";
+import { engellediklerim } from "@/lib/engel";
 
 export type EslesmeAdayi = {
   userId: string;
@@ -19,22 +13,81 @@ export type EslesmeAdayi = {
   displayName: string | null;
   bio: string | null;
   avatarUrl: string | null;
-  ortakFilmler: number[];
   ortakSayisi: number;
   uyumYuzdesi: number;
   puanYakinligi: number | null; // 0-100 arası, null = ortak puan yok
-  nihaiSkor: number;
-  favoriIlk4: number[]; // adayın öne çıkan favorileri (poster gösterimi için)
+  ortakPuanSayisi: number;
+  favoriIlk4: number[]; // adayın vitrini (poster gösterimi için)
 };
 
-export async function enUygunEslesmeler(limit = 5): Promise<{
+export type EslesmeSonucu = {
   benimFavoriSayim: number;
   benimPuanSayim: number;
+  sevdigimSayisi: number; // eşleşmeye giren yapımlarım; 0 ise önce zevkini göstermeli
+  gectigimSayisi: number;
   adaylar: EslesmeAdayi[];
-}> {
+};
+
+type RpcSonucu = {
+  favori_sayim: number;
+  puan_sayim: number;
+  sevdigim: number;
+  gectigim: number;
+  adaylar: {
+    id: string;
+    username: string | null;
+    display_name: string | null;
+    bio: string | null;
+    avatar_url: string | null;
+    uyum: number;
+    ortak: number;
+    puan_yakinligi: number | null;
+    ortak_puan: number;
+    vitrin: number[];
+  }[];
+};
+
+export async function enUygunEslesmeler(limit = 5): Promise<EslesmeSonucu> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("eslesme_adaylari", { p_limit: limit });
+  if (error || !data) return eskiHesap(limit);
+  const s = data as RpcSonucu;
+  return {
+    benimFavoriSayim: s.favori_sayim,
+    benimPuanSayim: s.puan_sayim,
+    sevdigimSayisi: s.sevdigim,
+    gectigimSayisi: s.gectigim,
+    adaylar: s.adaylar.map((a) => ({
+      userId: a.id,
+      username: a.username,
+      displayName: a.display_name,
+      bio: a.bio,
+      avatarUrl: a.avatar_url,
+      ortakSayisi: a.ortak,
+      uyumYuzdesi: a.uyum,
+      puanYakinligi: a.puan_yakinligi,
+      ortakPuanSayisi: a.ortak_puan,
+      favoriIlk4: a.vitrin,
+    })),
+  };
+}
+
+export type Uyum = { uyum: number; ortak: number; puan_yakinligi: number | null; ortak_puan: number };
+
+// Tek kişiyle uyumum. Girişsizsem, kendi profilimse ya da fonksiyon kurulu değilse null.
+export async function uyumIle(digerId: string): Promise<Uyum | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("uyum_ile", { p_diger: digerId });
+  if (error || !data) return null;
+  return data as Uyum;
+}
+
+async function eskiHesap(limit: number): Promise<EslesmeSonucu> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { benimFavoriSayim: 0, benimPuanSayim: 0, adaylar: [] };
+  if (!user) {
+    return { benimFavoriSayim: 0, benimPuanSayim: 0, sevdigimSayisi: 0, gectigimSayisi: 0, adaylar: [] };
+  }
 
   // 1) Benim favorilerim + puanlarım
   const { data: benimFavoriler } = await supabase
@@ -55,6 +108,8 @@ export async function enUygunEslesmeler(limit = 5): Promise<{
     return {
       benimFavoriSayim: 0,
       benimPuanSayim: benimPuanHaritasi.size,
+      sevdigimSayisi: 0,
+      gectigimSayisi: 0,
       adaylar: [],
     };
   }
@@ -65,6 +120,7 @@ export async function enUygunEslesmeler(limit = 5): Promise<{
     .select("aday_id")
     .eq("user_id", user.id);
   const kararVerdiklerim = new Set((kararlar ?? []).map((r) => r.aday_id as string));
+  for (const id of await engellediklerim()) kararVerdiklerim.add(id);
 
   // 3) Benimle ortak film favorilemiş diğer kullanıcılar
   const { data: digerFavoriler } = await supabase
@@ -84,6 +140,8 @@ export async function enUygunEslesmeler(limit = 5): Promise<{
     return {
       benimFavoriSayim: benimFavoriIdleri.length,
       benimPuanSayim: benimPuanHaritasi.size,
+      sevdigimSayisi: benimFavoriIdleri.length,
+      gectigimSayisi: 0,
       adaylar: [],
     };
   }
@@ -125,7 +183,7 @@ export async function enUygunEslesmeler(limit = 5): Promise<{
   });
 
   // 6) Skorları hesapla
-  const adaylar: EslesmeAdayi[] = [];
+  const adaylar: (EslesmeAdayi & { nihaiSkor: number })[] = [];
   for (const [adayId, ortakSet] of ortakHaritasi.entries()) {
     const ortakFilmler = [...ortakSet];
     const uyumYuzdesi = Math.round(
@@ -136,6 +194,7 @@ export async function enUygunEslesmeler(limit = 5): Promise<{
     // Fark 0 → yakınlık 100. Fark 9 → yakınlık ~0.
     const adayPuanlari = adayPuanHaritasi.get(adayId);
     let puanYakinligi: number | null = null;
+    let ortakPuanSayisi = 0;
     if (adayPuanlari && benimPuanHaritasi.size) {
       const ortakPuanli: number[] = [];
       for (const movieId of ortakFilmler) {
@@ -145,6 +204,7 @@ export async function enUygunEslesmeler(limit = 5): Promise<{
           ortakPuanli.push(Math.abs(benim - onun));
         }
       }
+      ortakPuanSayisi = ortakPuanli.length;
       if (ortakPuanli.length) {
         const ortFark = ortakPuanli.reduce((t, v) => t + v, 0) / ortakPuanli.length;
         puanYakinligi = Math.max(0, Math.round(100 - (ortFark / 9) * 100));
@@ -161,10 +221,10 @@ export async function enUygunEslesmeler(limit = 5): Promise<{
       displayName: profil?.display_name ?? null,
       bio: profil?.bio ?? null,
       avatarUrl: profil?.avatar_url ?? null,
-      ortakFilmler,
       ortakSayisi: ortakFilmler.length,
       uyumYuzdesi,
       puanYakinligi,
+      ortakPuanSayisi,
       nihaiSkor,
       favoriIlk4: adayFavoriHaritasi.get(adayId) ?? [],
     });
@@ -175,6 +235,8 @@ export async function enUygunEslesmeler(limit = 5): Promise<{
   return {
     benimFavoriSayim: benimFavoriIdleri.length,
     benimPuanSayim: benimPuanHaritasi.size,
+    sevdigimSayisi: benimFavoriIdleri.length,
+    gectigimSayisi: 0,
     adaylar: adaylar.slice(0, limit),
   };
 }

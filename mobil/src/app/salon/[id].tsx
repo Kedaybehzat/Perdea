@@ -1,6 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
+import { Flag } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
+import BildirModal, { type BildirHedefi } from "@/components/BildirModal";
+import { KisiBaglantisi, profileGit } from "@/components/Kisi";
 import { Kart, YildizSecici } from "@/components/Kart";
 import { PerdeZemin } from "@/components/Perde";
 import UstCubuk from "@/components/UstCubuk";
@@ -20,7 +23,7 @@ const OLCUTLER = [
 ] as const;
 type Olcut = (typeof OLCUTLER)[number][0];
 type Puanlar = Record<Olcut, number>;
-type Salon = { id: string; ad: string; sehir: string; ilce: string | null; puan_sayisi: number; genel: number | null } & Record<Olcut, number | null>;
+type Salon = { id: string; ad: string; sehir: string; ilce: string | null; zincir: string | null; puan_sayisi: number; genel: number | null } & Record<Olcut, number | null>;
 type Yorum = Puanlar & { user_id: string; yorum: string | null; updated_at: string; yazar?: { username: string | null; avatar_url: string | null } };
 
 const bos: Puanlar = { goruntu: 0, ses: 0, koltuk: 0, temizlik: 0, fiyat: 0 };
@@ -36,6 +39,7 @@ export default function SalonDetay() {
   const [puanim, setPuanim] = useState(false);
   const [hata, setHata] = useState<string>();
   const [tamam, setTamam] = useState<string>();
+  const [bildir, setBildir] = useState<BildirHedefi>(null);
   const [bekliyor, setBekliyor] = useState(false);
 
   const yukle = useCallback(async () => {
@@ -75,6 +79,21 @@ export default function SalonDetay() {
     await yukle();
   }
 
+  async function kaldir() {
+    if (!benId) return;
+    setBekliyor(true);
+    setHata(undefined);
+    setTamam(undefined);
+    const { error } = await supabase.from("sinema_puanlari").delete().eq("sinema_id", id).eq("user_id", benId);
+    setBekliyor(false);
+    if (error) return setHata(hataMesaji(error));
+    setPuanim(false);
+    setPuanlar(bos);
+    setYorum("");
+    setTamam("Puanın kaldırıldı.");
+    await yukle();
+  }
+
   if (salon === undefined) {
     return (
       <View style={{ flex: 1, backgroundColor: renk.krem }}>
@@ -95,7 +114,7 @@ export default function SalonDetay() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <UstCubuk ustEtiket={`${salon.ilce ? `${salon.ilce}, ` : ""}${salon.sehir}`} baslik={salon.ad} />
       <ScrollView contentContainerStyle={{ padding: bosluk.l, gap: bosluk.l }} keyboardShouldPersistTaps="handled">
         <PerdeZemin style={{ borderRadius: kose.xl, padding: bosluk.xl, gap: bosluk.m }}>
@@ -103,6 +122,7 @@ export default function SalonDetay() {
             <Text style={{ fontFamily: yazi.baslik, fontSize: 52, lineHeight: 56, color: "#fff" }}>{salon.genel ? salon.genel.toFixed(1) : "—"}</Text>
             <Text style={{ fontFamily: yazi.orta, fontSize: 14, color: "rgba(236,253,245,0.8)" }}>/ 5 · {salon.puan_sayisi} oy</Text>
           </View>
+          {salon.zincir ? <Text style={{ fontFamily: yazi.orta, fontSize: 13, color: renk.altin }}>{salon.zincir}</Text> : null}
           {OLCUTLER.map(([k, etiket]) => {
             const v = salon[k];
             return (
@@ -140,6 +160,11 @@ export default function SalonDetay() {
           <Dugme onPress={kaydet} bekliyor={bekliyor}>
             {puanim ? "Puanımı güncelle" : "Puanımı kaydet"}
           </Dugme>
+          {puanim ? (
+            <Dugme tur="cizgi" onPress={kaldir} devreDisi={bekliyor}>
+              Puanımı kaldır
+            </Dugme>
+          ) : null}
         </Kart>
 
         {yorumlar.filter((y) => y.yorum).length ? <Metin tur="altBaslik">Yorumlar</Metin> : null}
@@ -151,8 +176,10 @@ export default function SalonDetay() {
             return (
               <Kart key={y.user_id}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: bosluk.s, marginBottom: 6 }}>
-                  <Avatar ad={ad} url={y.yazar?.avatar_url} boyut={30} />
-                  <Text style={{ flex: 1, fontFamily: yazi.yariKalin, fontSize: 14, color: renk.yazi }}>{ad}</Text>
+                  <KisiBaglantisi username={y.yazar?.username} ad={ad}>
+                    <Avatar ad={ad} url={y.yazar?.avatar_url} boyut={30} />
+                  </KisiBaglantisi>
+                  <Text onPress={() => profileGit(y.yazar?.username)} style={{ flex: 1, fontFamily: yazi.yariKalin, fontSize: 14, color: renk.yazi }}>{ad}</Text>
                   <Text style={{ fontFamily: yazi.kalin, fontSize: 14, color: renk.altinKoyu }}>★ {ort.toFixed(1)}</Text>
                 </View>
                 <Text style={{ fontFamily: yazi.govde, fontSize: 15, lineHeight: 22, color: renk.yazi }}>{y.yorum}</Text>
@@ -162,7 +189,11 @@ export default function SalonDetay() {
               </Kart>
             );
           })}
+        <Dugme tur="cizgi" ikon={Flag} onPress={() => setBildir({ tur: "salon", id: salon.id })}>
+          Salon bilgisi yanlış mı? Bildir
+        </Dugme>
       </ScrollView>
+      <BildirModal hedef={bildir} kapat={() => setBildir(null)} />
     </KeyboardAvoidingView>
   );
 }

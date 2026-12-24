@@ -62,7 +62,7 @@ export default async function OyunLobisi({ searchParams }: Props) {
               <Link href="/kayit" className="dugme bg-stone-50! text-emerald-800! hover:bg-white!">
                 Oynamak için kayıt ol
               </Link>
-              <Link href="/giris" className="dugme-cizgi bg-transparent! text-stone-50! border-white/30! hover:border-white!">
+              <Link href="/giris?sonra=/oyun" className="dugme-cizgi bg-transparent! text-stone-50! border-white/30! hover:border-white!">
                 Giriş yap
               </Link>
             </div>

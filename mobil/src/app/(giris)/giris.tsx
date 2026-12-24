@@ -1,11 +1,13 @@
 import { Link } from "expo-router";
 import { useState } from "react";
-import { Text } from "react-native";
+import { Linking, Text } from "react-native";
 import FormEkrani from "@/components/FormEkrani";
 import { Alan, Dugme, HataKutusu } from "@/components/temel";
 import { girisHatasi } from "@/lib/hata";
 import { supabase } from "@/lib/supabase";
 import { renk, yazi } from "@/tema";
+
+const SITE = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
 export default function Giris() {
   const [eposta, setEposta] = useState("");
@@ -48,6 +50,13 @@ export default function Giris() {
         onSubmitEditing={girisYap}
         returnKeyType="go"
       />
+      <Text
+        onPress={() => Linking.openURL(`${SITE}/sifremi-unuttum`)}
+        accessibilityRole="link"
+        style={{ alignSelf: "flex-end", fontFamily: yazi.orta, fontSize: 14, color: renk.zumrutKoyu }}
+      >
+        Şifremi unuttum
+      </Text>
       <HataKutusu mesaj={hata} />
       <Dugme onPress={girisYap} bekliyor={bekliyor}>
         Giriş yap

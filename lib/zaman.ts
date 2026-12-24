@@ -59,3 +59,8 @@ export function gectiMi(iso: string): boolean {
 export function yerelGirdiEnErken(saatSonra = 1): string {
   return new Date(Date.now() + (saatSonra + 3) * 60 * 60 * 1000).toISOString().slice(0, 16);
 }
+
+// "2026-12-26" → "26 Aralık" (vizyon tarihi; saat dilimi yok, gün kaymasın diye UTC).
+export function gunAy(tarih: string): string {
+  return new Intl.DateTimeFormat("tr-TR", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(tarih));
+}

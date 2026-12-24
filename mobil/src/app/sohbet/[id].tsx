@@ -24,6 +24,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BildirModal, { type BildirHedefi } from "@/components/BildirModal";
+import { KisiBaglantisi, profileGit } from "@/components/Kisi";
 import { PerdeZemin } from "@/components/Perde";
 import { Avatar, HataKutusu, Metin, Yukleniyor } from "@/components/temel";
 import { hataMesaji } from "@/lib/hata";
@@ -61,9 +62,13 @@ export default function SohbetEkrani() {
   const sayac = useRef(0);
   const kaydedici = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
 
+  // Kaç mesaj gösterildiği: yukarı kaydırıp en eskiye gelince 100 tane daha.
+  const limit = useRef(100);
+  const [eskiYukleniyor, setEskiYukleniyor] = useState(false);
+
   const yukle = useCallback(async () => {
     if (!id) return;
-    const [liste, yeni] = await Promise.all([supabase.rpc("sohbetlerim"), mesajlariGetir(id)]);
+    const [liste, yeni] = await Promise.all([supabase.rpc("sohbetlerim"), mesajlariGetir(id, limit.current)]);
     const bu = ((liste.data ?? []) as SohbetOzeti[]).find((x) => x.id === id) ?? null;
     setSohbet(bu);
     setMesajlar(yeni);
@@ -215,7 +220,7 @@ export default function SohbetEkrani() {
   ];
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <PerdeZemin style={{ paddingTop: kenar.top + 6, paddingBottom: 10, paddingHorizontal: bosluk.m }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: bosluk.m }}>
           <Pressable
@@ -227,9 +232,13 @@ export default function SohbetEkrani() {
           >
             <ArrowLeft size={22} color="#fff" />
           </Pressable>
-          {sohbet ? <Avatar ad={ad} url={sohbet.diger.avatar_url} boyut={38} /> : null}
+          {sohbet ? (
+            <KisiBaglantisi username={sohbet.diger.username} ad={ad}>
+              <Avatar ad={ad} url={sohbet.diger.avatar_url} boyut={38} />
+            </KisiBaglantisi>
+          ) : null}
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ fontFamily: yazi.yariKalin, fontSize: 17, color: "#fff" }}>
+            <Text numberOfLines={1} onPress={() => profileGit(sohbet?.diger.username)} style={{ fontFamily: yazi.yariKalin, fontSize: 17, color: "#fff" }}>
               {ad}
             </Text>
             {sohbet?.diger.username ? (
@@ -256,6 +265,15 @@ export default function SohbetEkrani() {
             keyExtractor={(x) => (x.tur === "mesaj" ? `m${x.m.id}` : `b${x.b.anahtar}`)}
             contentContainerStyle={{ padding: bosluk.l, gap: 6, flexGrow: 1 }}
             keyboardShouldPersistTaps="handled"
+            onEndReachedThreshold={0.3}
+            onEndReached={async () => {
+              if (eskiYukleniyor || !mesajlar || mesajlar.length < limit.current || limit.current >= 2000) return;
+              setEskiYukleniyor(true);
+              limit.current += 100;
+              await yukle();
+              setEskiYukleniyor(false);
+            }}
+            ListFooterComponent={eskiYukleniyor ? <ActivityIndicator color={renk.zumrut} style={{ marginVertical: bosluk.m }} /> : undefined}
             ListEmptyComponent={
               <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 8, transform: [{ scaleY: -1 }] }}>
                 <Avatar ad={ad} url={sohbet.diger.avatar_url} boyut={72} />

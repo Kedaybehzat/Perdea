@@ -3,6 +3,7 @@ import { Heart, Sparkles, Star, Users, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 import Afis from "@/components/Afis";
+import { KisiBaglantisi, profileGit } from "@/components/Kisi";
 import PerdeBaslik, { PerdeZemin } from "@/components/Perde";
 import { Avatar, BosDurum, Dugme, HataKutusu, Metin, Yukleniyor } from "@/components/temel";
 import { adaylariGetir, kararVer, type Aday } from "@/lib/eslesme";
@@ -78,12 +79,18 @@ export default function Eslesme() {
             <View style={[s.kart, golge]}>
               <View style={{ padding: bosluk.xl, gap: bosluk.l }}>
                 <View style={{ flexDirection: "row", gap: bosluk.l, alignItems: "center" }}>
-                  <Avatar ad={ad} url={aday.avatarUrl} boyut={72} />
+                  <KisiBaglantisi username={aday.username} ad={ad}>
+                    <Avatar ad={ad} url={aday.avatarUrl} boyut={72} />
+                  </KisiBaglantisi>
                   <View style={{ flex: 1 }}>
                     <Metin tur="baslik" style={{ fontSize: 28, lineHeight: 32 }} numberOfLines={2}>
                       {ad}
                     </Metin>
-                    {aday.username ? <Metin tur="kucuk">@{aday.username}</Metin> : null}
+                    {aday.username ? (
+                      <Metin tur="kucuk" onPress={() => profileGit(aday.username)} renk={renk.zumrutKoyu}>
+                        @{aday.username} · profili gör
+                      </Metin>
+                    ) : null}
                   </View>
                 </View>
                 {aday.bio ? <Metin renk={renk.yaziOrta}>{aday.bio}</Metin> : null}
@@ -132,9 +139,23 @@ export default function Eslesme() {
           )}
 
           {adaylar && adaylar.length > 1 ? (
-            <Metin tur="kucuk" style={{ textAlign: "center" }}>
-              Sırada {adaylar.length - 1} kişi daha var.
-            </Metin>
+            <View style={{ gap: bosluk.m }}>
+              <Metin tur="altBaslik">Sırada bekleyenler</Metin>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: bosluk.m }}>
+                {adaylar.slice(1).map((a) => {
+                  const isim = a.displayName || a.username || "Üye";
+                  return (
+                    <KisiBaglantisi key={a.userId} username={a.username} ad={isim} style={s.siradaki}>
+                      <Avatar ad={isim} url={a.avatarUrl} boyut={56} />
+                      <Text numberOfLines={1} style={{ fontFamily: yazi.yariKalin, fontSize: 14, color: renk.yazi }}>
+                        {isim}
+                      </Text>
+                      <Text style={{ fontFamily: yazi.yariKalin, fontSize: 13, color: renk.zumrutKoyu }}>%{a.uyumYuzdesi} uyum</Text>
+                    </KisiBaglantisi>
+                  );
+                })}
+              </ScrollView>
+            </View>
           ) : null}
         </View>
       </ScrollView>
@@ -188,6 +209,16 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: renk.cizgi,
     overflow: "hidden",
+  },
+  siradaki: {
+    width: 116,
+    alignItems: "center",
+    gap: 6,
+    padding: bosluk.m,
+    borderRadius: kose.l,
+    borderWidth: 1,
+    borderColor: renk.cizgi,
+    backgroundColor: renk.kagit,
   },
   yuzde: { fontFamily: yazi.baslik, fontSize: 46, lineHeight: 50, color: "#fff" },
   uyum: { fontFamily: yazi.kalin, fontSize: 12, letterSpacing: 2.4, color: renk.altin },

@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { VenetianMask } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { Kart } from "@/components/Kart";
 import UstCubuk from "@/components/UstCubuk";
 import { Alan, Dugme, HataKutusu, Metin } from "@/components/temel";
@@ -16,6 +16,7 @@ export default function OyunLobisi() {
   const [kod, setKod] = useState("");
   const [ad, setAd] = useState("");
   const [tema, setTema] = useState("");
+  const [kapasite, setKapasite] = useState(6);
   const [acik, setAcik] = useState(true);
   const [odalarim, setOdalarim] = useState<OdaSatiri[]>([]);
   const [acikOdalar, setAcikOdalar] = useState<OdaSatiri[]>([]);
@@ -51,14 +52,14 @@ export default function OyunLobisi() {
     if (temizAd.length < 2 || temizAd.length > 50) return setHata("Oda adı 2–50 karakter olmalı.");
     setBekliyor("kur");
     setHata(undefined);
-    const { data, error } = await supabase.rpc("oda_kur", { p_ad: temizAd, p_tema: tema.trim() || null, p_acik: acik, p_kapasite: 8 });
+    const { data, error } = await supabase.rpc("oda_kur", { p_ad: temizAd, p_tema: tema.trim() || null, p_acik: acik, p_kapasite: kapasite });
     setBekliyor(null);
     if (error || !data) return setHata(hataMesaji(error));
     git(String(data));
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: renk.krem }} behavior="padding">
       <UstCubuk ustEtiket="Oyun odaları" baslik="Ben Kimim?" />
       <ScrollView contentContainerStyle={{ padding: bosluk.l, gap: bosluk.l }} keyboardShouldPersistTaps="handled">
         <Metin renk={renk.yaziOrta}>
@@ -91,6 +92,32 @@ export default function OyunLobisi() {
           <Metin tur="altBaslik">Oda kur</Metin>
           <Alan etiket="Oda adı" value={ad} onChangeText={setAd} maxLength={50} placeholder="örn. Cuma gecesi ekibi" />
           <Alan etiket="Tema (isteğe bağlı)" value={tema} onChangeText={setTema} maxLength={60} placeholder="örn. Anime karakterleri" />
+          <View style={{ gap: 6 }}>
+            <Text style={{ fontFamily: yazi.orta, fontSize: 14, color: renk.yazi }}>Kaç kişilik?</Text>
+            <View style={{ flexDirection: "row", gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Kaç kişilik?">
+              {[2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <Pressable
+                  key={n}
+                  onPress={() => setKapasite(n)}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`${n} kişi`}
+                  accessibilityState={{ checked: kapasite === n }}
+                  style={{
+                    flex: 1,
+                    minHeight: 44,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderColor: kapasite === n ? renk.zumrut : renk.cizgiKoyu,
+                    backgroundColor: kapasite === n ? renk.zumrut : renk.kagit,
+                  }}
+                >
+                  <Text style={{ fontFamily: yazi.kalin, fontSize: 16, color: kapasite === n ? "#fff" : renk.yazi }}>{n}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: bosluk.m }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: yazi.orta, fontSize: 15, color: renk.yazi }}>Açık oda</Text>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowLeft, Ban, ImagePlus, Mic, MoreVertical, Send, Square, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "@/components/ui/Avatar";
@@ -37,6 +37,7 @@ export default function MesajAlani({
   diger,
   digerAd,
   mesajlar,
+  eskiHref,
   engelli,
   benEngelledim,
 }: {
@@ -45,6 +46,8 @@ export default function MesajAlani({
   diger: Kisi;
   digerAd: string;
   mesajlar: Mesaj[];
+  // Daha eski mesaj varsa onları getiren adres.
+  eskiHref?: string;
   engelli: boolean;
   benEngelledim: boolean;
 }) {
@@ -96,10 +99,23 @@ export default function MesajAlani({
     };
   }, [sohbetId, router]);
 
-  // Yeni mesajda en alta in.
+  // Yeni mesajda en alta in. (Eski mesajlar yüklenince değil: son mesaj değişince.)
+  const sonId = mesajlar.at(-1)?.id;
   useEffect(() => {
     son.current?.scrollIntoView({ block: "end" });
-  }, [mesajlar.length, bekleyenler.length]);
+  }, [sonId, bekleyenler.length]);
+
+  // Eski mesajlar üste eklenince okuduğun yer kaymasın.
+  const kutu = useRef<HTMLDivElement>(null);
+  const altaUzaklik = useRef<number | null>(null);
+  const ilkId = mesajlar[0]?.id;
+  useLayoutEffect(() => {
+    const k = kutu.current;
+    if (k && altaUzaklik.current !== null) {
+      k.scrollTop = k.scrollHeight - altaUzaklik.current;
+      altaUzaklik.current = null;
+    }
+  }, [ilkId]);
 
   function gonder(icerik: string, anahtar?: number) {
     const temiz = icerik.trim();
@@ -298,7 +314,23 @@ export default function MesajAlani({
       </header>
 
       {/* Mesajlar */}
-      <div className="flex-1 overflow-y-auto px-4 py-5 bg-stone-50/60" aria-live="polite">
+      <div ref={kutu} className="flex-1 overflow-y-auto px-4 py-5 bg-stone-50/60" aria-live="polite">
+        {eskiHref && (
+          <div className="flex justify-center mb-3">
+            <Link
+              href={eskiHref}
+              scroll={false}
+              replace
+              onClick={() => {
+                const k = kutu.current;
+                if (k) altaUzaklik.current = k.scrollHeight - k.scrollTop;
+              }}
+              className="text-xs font-semibold text-emerald-700 bg-white border border-stone-200 hover:border-emerald-600 rounded-full px-3.5 py-1.5"
+            >
+              Daha eski mesajlar
+            </Link>
+          </div>
+        )}
         {mesajlar.length === 0 && bekleyenler.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center px-6">
             <Avatar ad={digerAd} url={diger.avatar_url} boyut="xl" />

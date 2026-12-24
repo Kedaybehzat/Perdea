@@ -16,7 +16,7 @@ export default function Yildizlar({
     <span
       className={`inline-flex items-center gap-0.5 ${className}`}
       role="img"
-      aria-label={puan === null ? "Henüz puan yok" : `5 üzerinden ${deger.toFixed(1)}`}
+      aria-label={puan === null ? "Henüz puan yok" : `5 üzerinden ${deger.toFixed(1).replace(".", ",")}`}
     >
       {[1, 2, 3, 4, 5].map((i) => {
         const doluluk = Math.max(0, Math.min(1, deger - (i - 1)));

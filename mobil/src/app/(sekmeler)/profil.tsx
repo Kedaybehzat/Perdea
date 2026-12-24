@@ -1,16 +1,18 @@
 import { router, useFocusEffect } from "expo-router";
-import { Bell, ChevronRight, Film, Heart, LogOut, Pencil, Star, type LucideIcon } from "lucide-react-native";
+import { Bell, ChevronRight, Film, LogOut, Pencil, Star, type LucideIcon } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Afis from "@/components/Afis";
 import { PerdeZemin } from "@/components/Perde";
+import ProfilSayilari from "@/components/ProfilSayilari";
+import YapimIzgarasi from "@/components/YapimIzgarasi";
 import { Avatar, BosDurum, Dugme, Metin } from "@/components/temel";
 import { useOturum } from "@/lib/oturum";
+import { BOS_OZET, profilOzeti } from "@/lib/profil";
 import { pushSil } from "@/lib/push";
 import { useSayilar } from "@/lib/sayac";
 import { supabase } from "@/lib/supabase";
-import { posterUrl, yapimlar, type Yapim } from "@/lib/tmdb";
+import { yapimlar, type Yapim } from "@/lib/tmdb";
 import { bosluk, kose, renk, yazi } from "@/tema";
 
 
@@ -19,8 +21,7 @@ export default function Profil() {
   const benId = oturum?.user.id;
   const kenar = useSafeAreaInsets();
   const { bildirim } = useSayilar();
-  const [favoriIdleri, setFavoriIdleri] = useState<number[]>([]);
-  const [puanSayisi, setPuanSayisi] = useState(0);
+  const [ozet, setOzet] = useState(BOS_OZET);
   const [afisler, setAfisler] = useState<Map<number, Yapim>>(new Map());
   const [cikiyor, setCikiyor] = useState(false);
 
@@ -29,14 +30,9 @@ export default function Profil() {
       if (!benId) return;
       void profiliYenile();
       (async () => {
-        const [{ data: f }, { count }] = await Promise.all([
-          supabase.from("favorites").select("movie_id, created_at").eq("user_id", benId).order("created_at", { ascending: false }).limit(30),
-          supabase.from("ratings").select("movie_id", { count: "exact", head: true }).eq("user_id", benId),
-        ]);
-        const idler = (f ?? []).map((r) => r.movie_id as number);
-        setFavoriIdleri(idler);
-        setPuanSayisi(count ?? 0);
-        setAfisler(await yapimlar(idler));
+        const o = await profilOzeti(benId, 30);
+        setOzet(o);
+        setAfisler(await yapimlar([...o.favoriler, ...o.puanlar.map((p) => p.id)]));
       })();
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [benId])
@@ -59,23 +55,22 @@ export default function Profil() {
             {profil.bio}
           </Text>
         ) : null}
-        <View style={{ flexDirection: "row", gap: bosluk.m, marginTop: bosluk.s }}>
-          <Sayi ikon={Heart} deger={favoriIdleri.length} etiket="favori" />
-          <Sayi ikon={Star} deger={puanSayisi} etiket="puan" />
-        </View>
+        <ProfilSayilari ozet={ozet} />
       </PerdeZemin>
 
       <View style={{ padding: bosluk.l, gap: bosluk.l }}>
         <Metin tur="altBaslik">Favorilerim</Metin>
-        {favoriIdleri.length === 0 ? (
+        {ozet.favoriler.length === 0 ? (
           <BosDurum ikon={Film} baslik="Henüz favorin yok" aciklama="Keşfet’te sevdiğin yapımları kalple işaretle; eşleşmelerin onlardan çıkıyor." />
         ) : (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: bosluk.m }}>
-            {favoriIdleri.map((id) => {
-              const y = afisler.get(id);
-              return <Afis key={id} url={y ? posterUrl(y.posterYolu) : null} baslik={y?.baslik ?? "Yapım"} style={{ width: "30.6%" }} />;
-            })}
-          </View>
+          <YapimIzgarasi satirlar={ozet.favoriler.map((id) => ({ id }))} afisler={afisler} />
+        )}
+
+        <Metin tur="altBaslik">Puanladıklarım</Metin>
+        {ozet.puanlar.length === 0 ? (
+          <BosDurum ikon={Star} baslik="Henüz puan vermedin" aciklama="Keşfet’te bir yapıma dokunup puan ver, burada görünsün." />
+        ) : (
+          <YapimIzgarasi satirlar={ozet.puanlar} afisler={afisler} />
         )}
 
         <View style={s.kutu}>
@@ -119,25 +114,6 @@ function Satir({ ikon: Ikon, etiket, sayi, onPress }: { ikon: LucideIcon; etiket
   );
 }
 
-function Sayi({ ikon: Ikon, deger, etiket }: { ikon: typeof Heart; deger: number; etiket: string }) {
-  return (
-    <View style={s.sayi} accessible accessibilityLabel={`${deger} ${etiket}`}>
-      <Ikon size={15} color={renk.altin} />
-      <Text style={{ fontFamily: yazi.baslik, fontSize: 20, color: "#fff" }}>{deger}</Text>
-      <Text style={{ fontFamily: yazi.orta, fontSize: 13, color: "rgba(236,253,245,0.8)" }}>{etiket}</Text>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  sayi: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.1)",
-  },
   kutu: { backgroundColor: renk.kagit, borderRadius: kose.l, borderWidth: 1, borderColor: renk.cizgi, padding: bosluk.l, gap: bosluk.m },
 });

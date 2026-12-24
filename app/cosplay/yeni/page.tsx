@@ -11,7 +11,7 @@ export const metadata = { title: "Buluşma Aç — Perdea" };
 export default async function YeniBulusmaSayfasi() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect("/giris?sonra=/cosplay/yeni");
 
   const enErken = yerelGirdiEnErken(1);
 

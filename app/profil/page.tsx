@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Bookmark, ExternalLink, Film, Flame, Heart, Pencil, Star } from "lucide-react";
+import AfisKart from "@/components/ui/AfisKart";
+import { OzetSatiri, ProfilBolumu } from "@/components/profil/ProfilBolumleri";
+import ProfilUst from "@/components/profil/ProfilUst";
 import { createClient } from "@/lib/supabase/server";
-import { Calendar, Pencil, Star, Heart, Film, Flame } from "lucide-react";
-import AfisYok from "@/components/ui/AfisYok";
-import { yapimlariIdyeGoreCek, posterUrl, tmdbHazirMi } from "@/lib/tmdb";
+import { yapimlariIdyeGoreCek } from "@/lib/tmdb";
+import { izlemeListesiSayisi, listeSayfasi, profilSayilari, vitrinGetir } from "@/lib/yapim";
 
 export const metadata = {
   title: "Profilim — Perdea",
@@ -13,321 +16,117 @@ export const metadata = {
 export default async function ProfilSayfasi() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/giris");
+  if (!user) redirect("/giris?sonra=/profil");
 
-  const { data: profil } = await supabase
-    .from("users")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+  const { data: profil } = await supabase.from("users").select("*").eq("id", user.id).maybeSingle();
 
-  const { data: favoriler } = await supabase
-    .from("favorites")
-    .select("movie_id, created_at")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(4);
-
-  const { data: puanlar } = await supabase
-    .from("ratings")
-    .select("movie_id, score, updated_at")
-    .eq("user_id", user.id)
-    .order("updated_at", { ascending: false })
-    .limit(12);
-
-  const { count: favoriSayisi } = await supabase
-    .from("favorites")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
-
-  const { count: puanSayisi } = await supabase
-    .from("ratings")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
-
-  // Favori + puanladıkların poster bilgisini TMDB'den topla (varsa).
-  const posterIdleri = new Set<number>();
-  (favoriler ?? []).forEach((f) => posterIdleri.add(f.movie_id));
-  (puanlar ?? []).forEach((p) => posterIdleri.add(p.movie_id));
-  const tmdbHaritasi = tmdbHazirMi()
-    ? await yapimlariIdyeGoreCek([...posterIdleri])
-    : new Map();
-
-  const goruntuAdi = profil?.display_name || profil?.username || "Perdea üyesi";
-  const kullaniciAdi = profil?.username || "";
-  const bio = profil?.bio;
-  const avatarUrl = profil?.avatar_url;
-  const bastHarf = goruntuAdi.charAt(0).toUpperCase();
-
-  const uyelikTarihi = profil?.created_at
-    ? new Date(profil.created_at).toLocaleDateString("tr-TR", {
-        year: "numeric",
-        month: "long",
-      })
-    : null;
-
-  const ortalamaPuan =
-    puanlar && puanlar.length
-      ? (puanlar.reduce((t, p) => t + p.score, 0) / puanlar.length).toFixed(1)
-      : "—";
+  const [vitrin, puanlar, izlenecek, sayilar, listeSayisi] = await Promise.all([
+    vitrinGetir(user.id, profil?.vitrin),
+    listeSayfasi(user.id, "puan", 1),
+    listeSayfasi(user.id, "izlenecek", 1),
+    profilSayilari(user.id),
+    izlemeListesiSayisi(user.id),
+  ]);
+  const sonPuanlar = puanlar.satirlar.slice(0, 12);
+  const siradakiler = izlenecek.satirlar.slice(0, 6);
+  const yapimlar = await yapimlariIdyeGoreCek([
+    ...new Set([...vitrin.idler, ...sonPuanlar.map((p) => p.movie_id), ...siradakiler.map((p) => p.movie_id)]),
+  ]);
 
   return (
     <main className="bg-stone-50 min-h-screen">
-      {/* Kapak + avatar */}
-      <div className="relative">
-        <div className="perde-zemin h-48 md:h-56" />
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="-mt-16 md:-mt-20 flex items-end gap-5">
-            <div className="relative shrink-0">
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarUrl}
-                  alt={goruntuAdi}
-                  className="w-32 h-32 md:w-36 md:h-36 rounded-full border-4 border-stone-50 object-cover bg-stone-200 shadow-kart"
-                />
-              ) : (
-                <div className="w-32 h-32 md:w-36 md:h-36 rounded-full border-4 border-stone-50 bg-emerald-100 text-emerald-800 flex items-center justify-center text-6xl font-display font-bold shadow-kart">
-                  {bastHarf}
-                </div>
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <h1 className="text-3xl md:text-4xl font-bold text-stone-900 truncate leading-tight">
-                {goruntuAdi}
-              </h1>
-              {kullaniciAdi && (
-                <p className="text-stone-500 text-sm">@{kullaniciAdi}</p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Bio + chipler + düzenle */}
-      <div className="max-w-6xl mx-auto px-6 pt-5">
-        <div className="flex flex-col md:flex-row md:items-start gap-4 md:gap-6">
-          <div className="flex-1">
-            {bio ? (
-              <p className="text-stone-700 leading-relaxed max-w-2xl">{bio}</p>
-            ) : (
-              <p className="text-stone-400 italic max-w-2xl">
-                Henüz kendini anlatmadın. Profili düzenle’den iki satır yaz; eşleşmelerin ilk onu okuyor.
-              </p>
-            )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {uyelikTarihi && (
-                <span className="inline-flex items-center gap-1.5 text-xs text-stone-600 bg-white border border-stone-200 px-3 py-1.5 rounded-full">
-                  <Calendar className="w-3.5 h-3.5" />
-                  {uyelikTarihi}’den beri üye
-                </span>
-              )}
-            </div>
-          </div>
-          <Link
-            href="/profil/duzenle"
-            className="dugme shrink-0"
-          >
-            <Pencil className="w-4 h-4" />
-            Profili Düzenle
+      <ProfilUst
+        profil={profil ?? { username: "", display_name: "Perdea üyesi", bio: null, avatar_url: null, created_at: null }}
+        bosBio="Henüz kendini anlatmadın. Profili düzenle’den iki satır yaz; eşleşmelerin ilk onu okuyor."
+      >
+        {profil?.username && (
+          <Link href={`/u/${profil.username}`} className="dugme-cizgi" title="Başkaları profilini böyle görüyor">
+            <ExternalLink className="w-4 h-4" />
+            Dışarıdan bak
           </Link>
-        </div>
-      </div>
+        )}
+        <Link href="/profil/duzenle" className="dugme">
+          <Pencil className="w-4 h-4" />
+          Profili düzenle
+        </Link>
+      </ProfilUst>
 
-      {/* Ana grid */}
-      <div className="max-w-6xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Sol / orta */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Favori Vitrini */}
-          <section className="bg-white border border-stone-200 rounded-3xl p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-bold text-stone-900 flex items-center gap-2">
-                <Star className="w-5 h-5 text-emerald-600" />
-                Favori Vitrini
-              </h2>
-              <Link href="/kesfet" className="text-sm text-emerald-700 hover:text-emerald-800">
-                Keşfet →
-              </Link>
-            </div>
-            {favoriler && favoriler.length > 0 ? (
-              <div className="sirali grid grid-cols-2 md:grid-cols-4 gap-4">
-                {favoriler.map((f) => (
-                  <PosterKart
-                    key={f.movie_id}
-                    movieId={f.movie_id}
-                    yapim={tmdbHaritasi.get(f.movie_id)}
-                  />
+      <div className="max-w-6xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="lg:col-span-2 space-y-6 min-w-0">
+          <ProfilBolumu
+            icon={Star}
+            baslik="Favori vitrini"
+            href={sayilar.favori > 0 ? "/profil/liste?tur=favori" : undefined}
+            linkMetni={vitrin.elleSecilmis ? "Değiştir" : "Vitrinini seç"}
+          >
+            {vitrin.idler.length > 0 ? (
+              <div className="sirali grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {vitrin.idler.map((id) => (
+                  <AfisKart key={id} movieId={id} yapim={yapimlar.get(id)} isimli />
                 ))}
               </div>
             ) : (
-              <BosDurum
-                icon={<Heart className="w-6 h-6" />}
-                baslik="Henüz favorin yok"
-                aciklama="Keşfet sayfasından sevdiğin filmleri favorilerine ekle."
-                buton="Keşfet'e git"
-                butonLink="/kesfet"
-              />
+              <Bos icon={<Heart className="w-6 h-6" />} baslik="Henüz favorin yok" aciklama="Keşfet sayfasından sevdiklerini kalple işaretle." />
             )}
-          </section>
+          </ProfilBolumu>
 
-          {/* Puanladıklarım */}
-          <section className="bg-white border border-stone-200 rounded-3xl p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-bold text-stone-900 flex items-center gap-2">
-                <Film className="w-5 h-5 text-emerald-600" />
-                Puanladıklarım
-              </h2>
-              {puanSayisi && puanSayisi > 0 ? (
-                <span className="text-sm text-stone-500">
-                  {puanSayisi} yapım
-                </span>
-              ) : null}
-            </div>
-            {puanlar && puanlar.length > 0 ? (
-              <div className="sirali grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                {puanlar.map((p) => (
-                  <PuanKart
-                    key={p.movie_id}
-                    movieId={p.movie_id}
-                    score={p.score}
-                    yapim={tmdbHaritasi.get(p.movie_id)}
-                  />
+          <ProfilBolumu
+            icon={Film}
+            baslik="Puanladıklarım"
+            href={sayilar.puan > 0 ? "/profil/liste?tur=puan" : undefined}
+            linkMetni={`Tümü (${sayilar.puan})`}
+          >
+            {sonPuanlar.length > 0 ? (
+              <div className="sirali grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+                {sonPuanlar.map((p) => (
+                  <AfisKart key={p.movie_id} movieId={p.movie_id} yapim={yapimlar.get(p.movie_id)} puan={p.score} boyut="w185" />
                 ))}
               </div>
             ) : (
-              <BosDurum
-                icon={<Star className="w-6 h-6" />}
-                baslik="Henüz puan vermedin"
-                aciklama="Bir yapıma puan ver, profilinde burada görünecek."
-                buton="Keşfet'e git"
-                butonLink="/kesfet"
-              />
+              <Bos icon={<Star className="w-6 h-6" />} baslik="Henüz puan vermedin" aciklama="Bir yapıma puan ver, profilinde burada görünecek." />
             )}
-          </section>
+          </ProfilBolumu>
+
+          {siradakiler.length > 0 && (
+            <ProfilBolumu
+              icon={Bookmark}
+              baslik="İzleyeceklerim"
+              href="/profil/liste?tur=izlenecek"
+              linkMetni={`Tümü (${listeSayisi ?? siradakiler.length})`}
+            >
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+                {siradakiler.map((p) => (
+                  <AfisKart key={p.movie_id} movieId={p.movie_id} yapim={yapimlar.get(p.movie_id)} boyut="w185" />
+                ))}
+              </div>
+              <p className="mt-4 text-xs text-stone-500">Bu bölümü yalnızca sen görürsün.</p>
+            </ProfilBolumu>
+          )}
         </div>
 
-        {/* Sağ sidebar */}
-        <aside className="space-y-6">
-          <section className="bg-white border border-stone-200 rounded-3xl p-6">
-            <h3 className="text-sm font-semibold text-stone-500 uppercase tracking-wider mb-4">
-              Profil Özeti
-            </h3>
-            <div className="space-y-3">
-              <OzetSatiri
-                icon={<Heart className="w-4 h-4" />}
-                etiket="Favori"
-                deger={favoriSayisi ?? 0}
-              />
-              <OzetSatiri
-                icon={<Star className="w-4 h-4" />}
-                etiket="Puan"
-                deger={puanSayisi ?? 0}
-              />
-              <OzetSatiri
-                icon={<Flame className="w-4 h-4" />}
-                etiket="Ortalama puan"
-                deger={ortalamaPuan}
-              />
-            </div>
-          </section>
+        <aside className="bg-white border border-stone-200 rounded-3xl p-6">
+          <h2 className="text-2xl font-bold text-stone-900 mb-4">Özet</h2>
+          <div className="space-y-3">
+            <OzetSatiri icon={Heart} etiket="Favori" deger={sayilar.favori} href="/profil/liste?tur=favori" />
+            <OzetSatiri icon={Star} etiket="Puan" deger={sayilar.puan} href="/profil/liste?tur=puan" />
+            {listeSayisi !== null && (
+              <OzetSatiri icon={Bookmark} etiket="İzleyeceğim" deger={listeSayisi} href="/profil/liste?tur=izlenecek" />
+            )}
+            <OzetSatiri icon={Flame} etiket="Ortalama puanım" deger={sayilar.ortalama} />
+          </div>
         </aside>
       </div>
     </main>
   );
 }
 
-function OzetSatiri({
-  icon,
-  etiket,
-  deger,
-}: {
-  icon: React.ReactNode;
-  etiket: string;
-  deger: string | number;
-}) {
-  return (
-    <div className="flex items-center justify-between text-stone-700">
-      <span className="flex items-center gap-2 text-sm">
-        <span className="text-emerald-600">{icon}</span>
-        {etiket}
-      </span>
-      <span className="font-semibold text-stone-900">{deger}</span>
-    </div>
-  );
-}
-
-function BosDurum({
-  icon,
-  baslik,
-  aciklama,
-  buton,
-  butonLink,
-}: {
-  icon: React.ReactNode;
-  baslik: string;
-  aciklama: string;
-  buton: string;
-  butonLink: string;
-}) {
+function Bos({ icon, baslik, aciklama }: { icon: React.ReactNode; baslik: string; aciklama: string }) {
   return (
     <div className="text-center py-10 px-4 border-2 border-dashed border-stone-200 rounded-xl">
-      <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 mb-3">
-        {icon}
-      </div>
-      <h4 className="text-stone-900 font-semibold mb-1">{baslik}</h4>
+      <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 mb-3">{icon}</div>
+      <h3 className="text-stone-900 font-semibold mb-1">{baslik}</h3>
       <p className="text-sm text-stone-500 mb-4 max-w-sm mx-auto">{aciklama}</p>
-      <Link
-        href={butonLink}
-        className="dugme text-sm py-2!"
-      >
-        {buton}
-      </Link>
-    </div>
-  );
-}
-
-type YapimOzet = { baslik: string; posterYolu: string | null; yil: number | null };
-
-function PosterKart({ movieId, yapim }: { movieId: number; yapim?: YapimOzet }) {
-  const url = yapim ? posterUrl(yapim.posterYolu, "w342") : null;
-  return (
-    <div className="afis aspect-[2/3]">
-      {url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={yapim?.baslik ?? `#${movieId}`} className="w-full h-full object-cover" />
-      ) : (
-        <AfisYok baslik={yapim?.baslik ?? "Yapım"} />
-      )}
-      {yapim?.baslik && url && (
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2">
-          <p className="text-white text-xs font-medium line-clamp-1">{yapim.baslik}</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PuanKart({
-  movieId,
-  score,
-  yapim,
-}: {
-  movieId: number;
-  score: number;
-  yapim?: YapimOzet;
-}) {
-  const url = yapim ? posterUrl(yapim.posterYolu, "w185") : null;
-  return (
-    <div className="afis aspect-[2/3]">
-      {url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={yapim?.baslik ?? `#${movieId}`} className="w-full h-full object-cover" />
-      ) : (
-        <AfisYok baslik={yapim?.baslik ?? "Yapım"} />
-      )}
-      <span className="absolute top-1.5 right-1.5 bg-altin text-perde-950 text-xs font-bold min-w-6 h-6 px-1.5 rounded-full flex items-center justify-center shadow">
-        {score}
-      </span>
+      <Link href="/kesfet" className="dugme text-sm py-2!">Keşfet’e git</Link>
     </div>
   );
 }

@@ -22,6 +22,7 @@ export default function Salonlar() {
   const [ad, setAd] = useState("");
   const [sehir, setSehir] = useState("");
   const [ilce, setIlce] = useState("");
+  const [zincir, setZincir] = useState("");
   const [hata, setHata] = useState<string>();
   const [bekliyor, setBekliyor] = useState(false);
   const [yenileniyor, setYenileniyor] = useState(false);
@@ -53,7 +54,7 @@ export default function Salonlar() {
     setHata(undefined);
     const { data, error } = await supabase
       .from("sinemalar")
-      .insert({ ad: temizAd, sehir: il, ilce: ilce.trim() || null, ekleyen_id: benId })
+      .insert({ ad: temizAd, sehir: il, ilce: ilce.trim() || null, zincir: zincir.trim() || null, ekleyen_id: benId })
       .select("id")
       .single();
     setBekliyor(false);
@@ -63,6 +64,7 @@ export default function Salonlar() {
     setAd("");
     setSehir("");
     setIlce("");
+    setZincir("");
     setFormAcik(false);
     router.push({ pathname: "/salon/[id]", params: { id: data.id } });
   }
@@ -98,7 +100,8 @@ export default function Salonlar() {
               <Kart style={{ gap: bosluk.m }}>
                 <Alan etiket="Salon adı" value={ad} onChangeText={setAd} maxLength={80} placeholder="örn. Kadıköy Rexx Sineması" />
                 <Alan etiket="Şehir" value={sehir} onChangeText={setSehir} placeholder="örn. İstanbul" />
-                <Alan etiket="İlçe (isteğe bağlı)" value={ilce} onChangeText={setIlce} maxLength={60} />
+                <Alan etiket="İlçe (isteğe bağlı)" value={ilce} onChangeText={setIlce} maxLength={40} />
+                <Alan etiket="Zincir / işletme (isteğe bağlı)" value={zincir} onChangeText={setZincir} maxLength={40} placeholder="Bağımsız salonsa boş bırak" />
                 <HataKutusu mesaj={hata} />
                 <View style={{ flexDirection: "row", gap: bosluk.m }}>
                   <Dugme tur="cizgi" onPress={() => setFormAcik(false)} style={{ flex: 1 }}>

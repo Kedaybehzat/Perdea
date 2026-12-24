@@ -1,8 +1,8 @@
 import { router, useFocusEffect } from "expo-router";
 import { Flame, MessagesSquare, Plus } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
-import { Kart } from "@/components/Kart";
+import { Kart, Secici } from "@/components/Kart";
 import { Alan, BosDurum, Dugme, HataKutusu, Metin, Yukleniyor } from "@/components/temel";
 import { hataMesaji } from "@/lib/hata";
 import { supabase } from "@/lib/supabase";
@@ -11,8 +11,19 @@ import { bosluk, renk, yazi } from "@/tema";
 
 type Baslik = { id: string; baslik: string; slug: string; son_entry_at: string; entry_sayisi: number; bugun: number };
 
+type Sira = "gundem" | "yeni" | "kalabalik";
+const SIRALAR = [
+  ["gundem", "Gündem"],
+  ["yeni", "Yeni"],
+  ["kalabalik", "Kalabalık"],
+] as const;
+
 export default function BaslikBolumu({ ust }: { ust: React.ReactElement }) {
   const [liste, setListe] = useState<Baslik[] | null>(null);
+  const [sira, setSira] = useState<Sira>("gundem");
+  const [ara, setAra] = useState("");
+  const [aranan, setAranan] = useState("");
+  const istekNo = useRef(0);
   const [formAcik, setFormAcik] = useState(false);
   const [baslik, setBaslik] = useState("");
   const [entry, setEntry] = useState("");
@@ -21,15 +32,19 @@ export default function BaslikBolumu({ ust }: { ust: React.ReactElement }) {
   const [yenileniyor, setYenileniyor] = useState(false);
 
   const yukle = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("baslik_ozet")
-      .select("*")
-      .order("bugun", { ascending: false })
-      .order("son_entry_at", { ascending: false })
-      .limit(50);
+    const no = ++istekNo.current;
+    // Web'deki lib/baslik.ts → basliklariListele ile aynı sıralama ve arama.
+    let sorgu = supabase.from("baslik_ozet").select("*");
+    const q = aranan.toLocaleLowerCase("tr-TR").replace(/[%_,()]/g, " ");
+    if (q) sorgu = sorgu.ilike("baslik", `%${q}%`);
+    if (sira === "yeni") sorgu = sorgu.order("created_at", { ascending: false });
+    else if (sira === "kalabalik") sorgu = sorgu.order("entry_sayisi", { ascending: false });
+    else sorgu = sorgu.order("bugun", { ascending: false }).order("son_entry_at", { ascending: false });
+    const { data, error } = await sorgu.limit(50);
+    if (no !== istekNo.current) return;
     if (error) setHata(hataMesaji(error));
     setListe((data ?? []) as Baslik[]);
-  }, []);
+  }, [aranan, sira]);
 
   useFocusEffect(
     useCallback(() => {
@@ -103,6 +118,18 @@ export default function BaslikBolumu({ ust }: { ust: React.ReactElement }) {
               </Dugme>
             )}
             {!formAcik ? <HataKutusu mesaj={hata} /> : null}
+            <Alan
+              value={ara}
+              onChangeText={(t) => {
+                setAra(t);
+                if (!t.trim()) setAranan("");
+              }}
+              onSubmitEditing={() => setAranan(ara.trim())}
+              placeholder="Başlık ara"
+              returnKeyType="search"
+              maxLength={80}
+            />
+            <Secici secenekler={SIRALAR} deger={sira} degistir={setSira} />
           </View>
         </View>
       }
@@ -111,7 +138,9 @@ export default function BaslikBolumu({ ust }: { ust: React.ReactElement }) {
           <Yukleniyor />
         ) : (
           <View style={{ paddingHorizontal: bosluk.l }}>
-            <BosDurum ikon={MessagesSquare} baslik="İlk başlığı sen aç" aciklama="Son izlediğin şey hakkında iki satır yaz; başlık böyle başlar." />
+            <BosDurum ikon={MessagesSquare} baslik={aranan ? "Bu başlık henüz açılmamış" : "İlk başlığı sen aç"}
+              aciklama={aranan ? `“${aranan}” diye bir başlık yok. Yukarıdan açabilirsin.` : "Son izlediğin şey hakkında iki satır yaz; başlık böyle başlar."}
+            />
           </View>
         )
       }

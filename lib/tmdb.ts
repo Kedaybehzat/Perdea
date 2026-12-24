@@ -5,6 +5,8 @@
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
+// Kimlik kuralı: TMDB film ve dizi numaraları ayrı sayılır, aynı sayı iki farklı yapım olabilir.
+// favorites/ratings tek bir movie_id tuttuğu için DİZİLER EKSİ sayıyla taşınır (dizi 1399 → -1399).
 export type TmdbYapim = {
   id: number;
   baslik: string;
@@ -68,7 +70,7 @@ function yapimdenCevir(r: TmdbTrendingSonuc["results"][number], varsayilanTur: "
   const tur: "film" | "dizi" = medya === "tv" ? "dizi" : "film";
   const tarih = r.release_date ?? r.first_air_date ?? "";
   return {
-    id: r.id,
+    id: tur === "dizi" ? -r.id : r.id,
     baslik: r.title ?? r.name ?? "(başlıksız)",
     orjinalBaslik: r.original_title ?? r.original_name,
     posterYolu: r.poster_path,
@@ -112,8 +114,10 @@ export async function yapimAra(sorgu: string): Promise<TmdbYapim[]> {
     .map((r) => yapimdenCevir(r, "film"));
 }
 
-export async function yapimDetay(id: number, tur: "film" | "dizi"): Promise<TmdbYapim | null> {
-  const yol = tur === "dizi" ? `/tv/${id}` : `/movie/${id}`;
+// id: yukarıdaki kurala göre (eksi = dizi).
+export async function yapimDetay(id: number): Promise<TmdbYapim | null> {
+  const tur = id < 0 ? "dizi" : "film";
+  const yol = tur === "dizi" ? `/tv/${-id}` : `/movie/${id}`;
   const data = await tmdbFetch<TmdbTrendingSonuc["results"][number]>(yol);
   if (!data) return null;
   return yapimdenCevir(data, tur);
@@ -123,11 +127,12 @@ export async function yapimDetay(id: number, tur: "film" | "dizi"): Promise<Tmdb
 export async function yapimlariIdyeGoreCek(idler: number[]): Promise<Map<number, TmdbYapim>> {
   const sonuc = new Map<number, TmdbYapim>();
   if (!idler.length || !tmdbHazirMi()) return sonuc;
-  // Film olarak dene; TMDB id'leri film/dizi arasında bölüştürülemez tek sorguyla,
-  // o yüzden şimdilik hepsini movie varsay (favoriler movie_id olarak tutuluyor).
-  const yapimlar = await Promise.all(idler.map((id) => yapimDetay(id, "film")));
+  // Eski kayıtlarda diziler de artı sayıyla duruyor: böyle bir film yoksa dizi olarak dene.
+  const yapimlar = await Promise.all(
+    idler.map(async (id) => (await yapimDetay(id)) ?? (id > 0 ? yapimDetay(-id) : null))
+  );
   yapimlar.forEach((y, i) => {
-    if (y) sonuc.set(idler[i], y);
+    if (y) sonuc.set(idler[i], { ...y, id: idler[i] });
   });
   return sonuc;
 }

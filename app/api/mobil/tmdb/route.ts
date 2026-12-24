@@ -3,7 +3,7 @@
 //   /api/mobil/tmdb?tip=trend&tur=hepsi|film|dizi
 //   /api/mobil/tmdb?tip=ara&q=dune
 //   /api/mobil/tmdb?tip=vizyon | yakinda
-//   /api/mobil/tmdb?tip=idler&idler=1,2,3
+//   /api/mobil/tmdb?tip=idler&idler=1,2,-3   (eksi = dizi)
 import { NextResponse, type NextRequest } from "next/server";
 import {
   tmdbHazirMi,
@@ -46,7 +46,7 @@ export async function GET(istek: NextRequest) {
     const idler = (p.get("idler") ?? "")
       .split(",")
       .map((s) => Number(s))
-      .filter((n) => Number.isInteger(n) && n > 0)
+      .filter((n) => Number.isInteger(n) && n !== 0)
       .slice(0, 60);
     const harita = await yapimlariIdyeGoreCek(idler);
     return NextResponse.json({ yapimlar: [...harita.values()] }, { headers: basliklar });

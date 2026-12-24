@@ -65,9 +65,16 @@ export default async function KamuProfilSayfasi({ params }: Props) {
       .from("favorites")
       .select("movie_id")
       .eq("user_id", benim.id);
-    const benimSet = new Set((benimFavs ?? []).map((f) => f.movie_id));
-    const digerSet = new Set((favoriler ?? []).map((f) => f.movie_id));
-    ortakFilmIdleri = [...benimSet].filter((id) => digerSet.has(id));
+    const benimIdlerim = (benimFavs ?? []).map((f) => f.movie_id as number);
+    // Vitrindeki 4 favoriye değil, kişinin bütün favorilerine bak.
+    if (benimIdlerim.length) {
+      const { data: ortaklar } = await supabase
+        .from("favorites")
+        .select("movie_id")
+        .eq("user_id", profil.id)
+        .in("movie_id", benimIdlerim);
+      ortakFilmIdleri = (ortaklar ?? []).map((f) => f.movie_id as number);
+    }
   }
 
   const posterIdleri = new Set<number>();
